@@ -21,6 +21,7 @@ if str(SRC_DIR) not in sys.path:
 from copy import deepcopy
 import numpy as np
 import random
+import subprocess
 from time import localtime, perf_counter, sleep, strftime
 import torch
 from uuid import uuid4
@@ -43,6 +44,14 @@ from visualization.plots import *
 
 import run_config as rc
 
+
+def git_state() -> tuple[str, bool]:
+    def git(*args):
+        return subprocess.run(
+            ["git", *args], capture_output=True, text=True, check=False
+        ).stdout.strip()
+
+    return (git("rev-parse", "HEAD"), git("status", "--porcelain") != "")
 
 def run_pipeline() -> None:
     print("\n\nMain.\n\n")
@@ -187,48 +196,72 @@ def run_pipeline() -> None:
         **output_hps,
     )
 
-    config_hps = { # TODO reorder these and check line lengths after
-        "seed": seed,
-        "dtype": str(dtyp),
-        "seasons": tsts,
-        "season_count": len(tsts), "match_count": rcfg["match_count"],
-        "reward_threshold": reward_threshold,
-        "reward_sign": (-1 if not rcfg["postprocess_kwargs"]["sn"] else +1),
-        "reward_scale": rcfg["postprocess_kwargs"]["rs"],
-        "reward_beta": rcfg["postprocess_kwargs"]["rb"],
-        "kmeans_decay_rate": rcfg["postprocess_kwargs"]["ad"],
-        "kmeans_cluster_count": rcfg["postprocess_kwargs"]["nc"],
-        "training_test_split_ratio": rcfg["train_ratio"],
-        "learning_rate": rcfg["optimizer_args"]["lr"],
-        "weight_decay_rate": rcfg["optimizer_args"]["wdr"],
-        "trajectory_count": num_plays,
-        "batch_size": rcfg["schedule_args"]["bs"],
-        "epoch_count": rcfg["schedule_args"]["ne"],
-        "frequency": fps, "window_cap": rcfg["postprocess_kwargs"]["mw"],
-        "timestep_count": num_timesteps,
-        "player_count": shape_players,
-        "input_dimension": state_dim,
-        "hidden_dimension": shared_hps["dim_h"],
-        "output_dimension": action_dim,
-        "delta_x_threshold": max_dx, "delta_y_threshold": max_dy,
-        "score_bound": rcfg["postprocess_kwargs"]["msd"],
-        "snap_x_lower_bound": rcfg["postprocess_kwargs"]["sxr"][0],
-        "snap_x_higher_bound": rcfg["postprocess_kwargs"]["sxr"][1],
-        "cut_last_two_minutes": rcfg["postprocess_kwargs"]["ctm"],
-        "type": ([play_catgs[ci] for ci in rcfg["postprocess_kwargs"]["ci"]]),
-        "game_count_cap": num_games, "game_time_cap": game_time,
-        "drive_count_cap": num_drives,
-        "training_match_count": train_index, "test_match_count": test_index,
-        "model_name": model_name,
-        "torch_deterministic": torch_deterministic
-    }
-
-    config_hps |= {
+    git_commit, git_dirty = git_state()
+    config_hps = {
+        "adam_betas": (0.900, 0.999),
+        "adam_eps": 1e-8,
+        "add_xrec": False,
         "bag_count": rcfg["schedule_args"]["bag_count"],
-        "validation_ratio": rcfg["validation_args"]["validation_ratio"],
-        "patience_frac": rcfg["validation_args"]["patience_frac"],
+        "batch_size": rcfg["schedule_args"]["bs"],
+        "cut_last_two_minutes": rcfg["postprocess_kwargs"]["ctm"],
+        "decoder_mean_preact_std": decoder_mean_preact_std,
+        "delta_x_threshold": max_dx,
+        "delta_y_threshold": max_dy,
+        "drive_count_cap": num_drives,
+        "dtype": str(dtyp),
+        "epoch_count": rcfg["schedule_args"]["ne"],
         "eval_every": rcfg["validation_args"]["eval_every"],
+        "frame_gap_tolerance": 1.5,
+        "frequency": fps,
+        "game_count_cap": num_games,
+        "game_time_cap": game_time,
+        "gap_fill_max_frames": fps,
+        "git_commit": git_commit,
+        "git_dirty": git_dirty,
+        "gradient_clip_norm": 1.0,
+        "gradient_clip_scope": "encoder",
+        "hidden_dimension": shared_hps["dim_h"],
+        "huber_delta": "total_len + 1",
+        "init_calibration": True,
+        "input_dimension": state_dim,
+        "kmeans_cluster_count": rcfg["postprocess_kwargs"]["nc"],
+        "kmeans_decay_rate": rcfg["postprocess_kwargs"]["ad"],
+        "learning_rate": rcfg["optimizer_args"]["lr"],
+        "log_z_learned": False,
+        "loss": "trajectory_balance_huber",
+        "match_count": rcfg["match_count"],
         "min_delta": rcfg["validation_args"]["min_delta"],
+        "model_name": model_name,
+        "optimizer": "AdamW",
+        "output_dimension": action_dim,
+        "patience_frac": rcfg["validation_args"]["patience_frac"],
+        "player_count": shape_players,
+        "random_shuffle": True,
+        "reward_beta": rcfg["postprocess_kwargs"]["rb"],
+        "reward_scale": rcfg["postprocess_kwargs"]["rs"],
+        "reward_sign": (-1 if not rcfg["postprocess_kwargs"]["sn"] else +1),
+        "reward_threshold": reward_threshold,
+        "score_bound": rcfg["postprocess_kwargs"]["msd"],
+        "sde_method": "euler",
+        "sde_solver": "sdeint_adjoint",
+        "season_count": len(tsts),
+        "seasons": tsts,
+        "seed": seed,
+        "snap_window_frames": 2,
+        "snap_x_higher_bound": rcfg["postprocess_kwargs"]["sxr"][1],
+        "snap_x_lower_bound": rcfg["postprocess_kwargs"]["sxr"][0],
+        "test_match_count": test_index,
+        "timestep_count": num_timesteps,
+        "torch_deterministic": torch_deterministic,
+        "training_match_count": train_index,
+        "training_test_split_ratio": rcfg["train_ratio"],
+        "trajectory_count": num_plays,
+        "type": ([play_catgs[ci] for ci in rcfg["postprocess_kwargs"]["ci"]]),
+        "validation_ratio": rcfg["validation_args"]["validation_ratio"],
+        "weight_decay_rate": rcfg["optimizer_args"]["wdr"],
+        "window_cap": rcfg["postprocess_kwargs"]["mw"],
+        "window_cap_effective":
+            min(rcfg["postprocess_kwargs"]["mw"], max_play_frames),
     }
 
     run_id = ""

@@ -65,7 +65,7 @@ def median_real_move(loader: DataLoader) -> list[float]:
 
 def calibrate_mean_init(
     model: Estimator, trajs: Trajectories, target_std: float
-) -> None:
+) -> dict[str, float]:
     heads = {
         k: model.decoder.output_projs[k] for k in ["def_mean", "off_mean"]
     }
@@ -86,11 +86,12 @@ def calibrate_mean_init(
     with torch.no_grad():
         model.to_probability_distribution(
             valid_states.to_device(st.device), None, True)
+        scales = {k: target_std / max(stds[k], 1e-12) for k in heads}
         for k, h in heads.items():
-            h.weight.mul_(target_std / max(stds[k], 1e-12))
+            h.weight.mul_(scales[k])
     for h in hooks:  h.remove()
 
-    return None
+    return scales
 
 def calibrate_sigma_init(model: Estimator, sigma0: list[float]) -> None:
     dec = model.decoder
@@ -179,10 +180,14 @@ def train_model(
         init_trajs = build_trajectories_from_batch(
             batch=next(iter(init_loader)), tensor_device=training_device)
         sigma0 = median_real_move(init_loader)
+        calibration = {"sigma0": sigma0}
         for m in [pf, pb]:
             if m is None:  continue
-            calibrate_mean_init(m, init_trajs, decoder_mean_preact_std)
+            k = "pb" if m.backwards else "pf"
+            calibration[f"{k}_mean_scales"] = \
+                calibrate_mean_init(m, init_trajs, decoder_mean_preact_std)
             calibrate_sigma_init(m, sigma0)
+        pf.init_calibration = calibration
 
     if min_delta < 1e-6 or min_delta > (1 - 1e-6):  min_delta = 0.01
     if patience_frac <= 0.0 or patience_frac >= 1.0:  patience_frac = 0.10
@@ -402,6 +407,7 @@ def train_bagged_model(
                     "log_z": dtyp(mt[0]),
                     "hyperparameters": deepcopy(pf_args),
                     "config": cfg_dict.copy(),
+                    "calibration": getattr(mt[1], "init_calibration", False),
                     "pf": mt[1].state_dict(),
                 },
                 os.path.join(wd, f"model_{i+1}.pt")
