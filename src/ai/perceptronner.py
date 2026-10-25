@@ -20,8 +20,10 @@ class Perceptronner(nn.Module):
 
         if self.norm == "rms":
             self.norm = nn.RMSNorm(dim_input, eps=1e-6)
-        else:
+        elif self.norm == "layer":
             self.norm = nn.LayerNorm(dim_input, eps=1e-6, bias=False)
+        else:
+            self.norm = nn.Identity()
         self.proj = nn.Linear(dim_input, dim_projection, bias=biases[0])
         self.actv = nn.GELU("tanh")
         if self.dropout > 0.0:  self.drpt = nn.Dropout(dropout)
@@ -57,8 +59,7 @@ class Perceptronner(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = x
 
-        if self.norm != "":  n = self.norm(x)
-        else:  n = x
+        n = self.norm(x)
         p = self.proj(n)
         a = self.actv(p)
         if self.dropout > 0.0:  d = self.drpt(a)

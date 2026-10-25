@@ -1,6 +1,4 @@
 
-from ai.utils import inv_sqrt
-
 
 def get_encoder_hyperparameters(
     lags: tuple[list[float]],
@@ -22,9 +20,6 @@ def get_encoder_hyperparameters(
 
     taus = {
         "stp": 1.00,
-        "pre_gate": 0.20,
-        "post_gate":0.20,
-        "temporal": 0.50,
     }
 
     num_rnns = {
@@ -61,8 +56,6 @@ def get_encoder_hyperparameters(
 
         "num_heads_player_attn": num_heads,
         "dim_middle_player_attn": dim_player,
-        "tau_player_attn": taus["pre_gate"],
-        "tau_stdev_player_attn": taus["pre_gate"]*inv_sqrt(dim_player),
         "dropout_player_attn": dropout,
 
         "num_mlps_player_post_attn_mlp": num_mlps["post_attn"],
@@ -82,8 +75,6 @@ def get_encoder_hyperparameters(
 
         "num_heads_player_gate_attn": num_heads,
         "dim_middle_player_gate_attn": dim_player,
-        "tau_player_gate_attn": taus["post_gate"],
-        "tau_stdev_player_gate_attn": taus["post_gate"]*inv_sqrt(dim_player),
         "dropout_player_gate_attn": dropout,
 
         "num_mlps_player_post_gate_attn_mlp": num_mlps["post_gate"],
@@ -100,8 +91,7 @@ def get_encoder_hyperparameters(
         "num_layers_rnn_op": num_rnns["op"],
         "dropout_rnn_tm": dropout if num_rnns["tm"] > 1 else 0.00,
         "dropout_rnn_op": dropout if num_rnns["op"] > 1 else 0.00,
-        "tau_softmax": taus["temporal"],
-        "dim_embedding_softmax": dim_player,
+        "dim_embedding_rnn": dim_player,
 
         "num_mlps_player_pre_fusion_mlp": num_mlps["pre_fusion"],
         "dim_start_player_pre_fusion_mlp": dim_player,

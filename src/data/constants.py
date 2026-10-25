@@ -17,12 +17,16 @@ num_games = 20
 game_time = 4 * 15 * 60
 num_drives = game_time // 4
 
-max_play_frames = fps * 12 # current trajectory memory usage requires T < 400
+max_play_frames = fps * 12
+max_window_frames = fps * 8
 
 catg_idxs = [0, ]
 # catg_idxs = [0, 1, ]
 
-max_deltas = [0.02, 0.01]
+max_speed = 12.0
+max_deltas = [
+    max_speed / fps / x_field_max, max_speed / fps / abs(y_bnd)
+]
 max_dx, max_dy = max_deltas[0], max_deltas[1]
 
 km_alpha_decay = 0.15

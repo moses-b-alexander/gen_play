@@ -10,9 +10,11 @@ import torch.nn as nn
 from ai.constants import (
     action_dim, global_dim, play_tensor_indices, player_tensor_indices
 )
-from common.constants import dtyp, seed, team_players
+from common.constants import dtyp, fps, seed, team_players
 from common.dirs import output_dir
-from data.constants import shape_players, x_field_max, y_mid, y_bnd
+from data.constants import (
+    shape_players, state_mapping, x_field_max, y_mid, y_bnd
+)
 from data.play_gfn import PlayStates
 from gflownet.estimators import Estimator
 
@@ -218,3 +220,84 @@ def accumulate_xy(
             )[1][1].item()
         )
     )
+
+xy_derivable_features = (
+    "player_ax", "player_ay", "player_vx", "player_vy",
+    "player_x", "player_y", "player_yabs",
+)
+
+def resolve_xy_feature(feature: int | str) -> int:
+    if isinstance(feature, str):
+        idx = [k for k, v in state_mapping.items() if v[1] == feature]
+        if not idx:  raise KeyError(f"unknown feature name: {feature}")
+        feature = idx[0]
+    feature_name = state_mapping.get(feature, (None, None))[1]
+    if feature_name not in xy_derivable_features:
+        raise ValueError(
+            f"feature {feature} is not derivable from xy trajectories; "
+            f"choose from {xy_derivable_features}"
+        )
+
+    return feature
+
+def xy_feature_tensors(
+    tups: tuple[tuple], t_len: int | None=None
+) -> dict[int, torch.Tensor]:
+    (xs0, xs1), (ys0, ys1), _ = tups
+    x = torch.cat([torch.as_tensor(xs0), torch.as_tensor(xs1)], dim=1).float()
+    y = torch.cat([torch.as_tensor(ys0), torch.as_tensor(ys1)], dim=1).float()
+    if t_len is not None:  x, y = x[:t_len], y[:t_len]
+
+    vx, vy = x.diff(dim=0) * fps, y.diff(dim=0) * fps
+    ax, ay = vx.diff(dim=0) * fps, vy.diff(dim=0) * fps
+
+    names = {
+        "player_ax": ax, "player_ay": ay,
+        "player_vx": vx[1:], "player_vy": vy[1:],
+        "player_x": x[2:], "player_y": y[2:], "player_yabs": y[2:].abs(),
+    }
+
+    return {resolve_xy_feature(k): v for k, v in names.items()}
+
+def kl_divergence_xy(
+    orig: list[tuple[tuple]], gend: list[tuple[tuple]],
+    feature: int | str=41, bins: int=64,
+    q_range: tuple[float, float]=(0.005, 0.995),
+    eps: float=1e-6, trim: bool=True,
+    **roles: int | list[int],
+) -> dict[str, float]:
+    fi = resolve_xy_feature(feature)
+
+    o_list, g_list = [], []
+    for o, g in zip(orig, gend, strict=True):
+        t_len = min(o[0][0].size(0), g[0][0].size(0)) if trim else None
+        o_list.append(xy_feature_tensors(o, t_len)[fi])
+        g_list.append(xy_feature_tensors(g, t_len)[fi])
+    fo = torch.cat(o_list, dim=0).numpy()
+    fg = torch.cat(g_list, dim=0).numpy()
+
+    groups = {"all": list(range(fo.shape[1]))}
+    for k, v in roles.items():
+        idxs = [v] if isinstance(v, int) else list(v)
+        if any(i < 0 or i >= fo.shape[1] for i in idxs):
+            raise IndexError(
+                f"role {k} has indices outside [0, {fo.shape[1]})")
+        groups[k] = idxs
+
+    kls = {}
+    for k, idxs in groups.items():
+        so, sg = fo[:, idxs].ravel(), fg[:, idxs].ravel()
+        so, sg = so[np.isfinite(so)], sg[np.isfinite(sg)]
+        lo, hi = np.quantile(so, q_range)
+        if hi - lo < eps:  lo, hi = lo - 0.5, hi + 0.5
+        edges = np.linspace(lo, hi, bins + 1)
+
+        co, _ = np.histogram(np.clip(so, lo, hi), bins=edges)
+        cg, _ = np.histogram(np.clip(sg, lo, hi), bins=edges)
+        p = (co / co.sum()) + eps
+        q = (cg / cg.sum()) + eps
+        p, q = p / p.sum(), q / q.sum()
+
+        kls[k] = float(np.sum(p * np.log(p / q)))
+
+    return kls

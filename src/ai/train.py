@@ -1,5 +1,6 @@
 
 from copy import deepcopy
+from math import log
 import numpy as np
 import os
 import pandas as pd
@@ -10,7 +11,9 @@ from typing import Type
 from uuid import uuid4
 import wandb
 
-from ai.constants import action_dim, state_dim
+from ai.constants import (
+    action_dim, decoder_mean_preact_std, global_dim, state_dim
+)
 from ai.utils import seed_worker
 from common.constants import dtyp, s_char, s_str, seed
 from common.devices import learning_device
@@ -22,6 +25,7 @@ from data.processing import split_df
 from data.utils import build_trajectories_from_batch, subset_containers
 from gflownet.base import GFlowNet, TBGFlowNet
 from gflownet.estimators import Estimator
+from gflownet.trajectories import Trajectories
 
 
 def initialize_model(
@@ -46,6 +50,61 @@ def initialize_model(
     ) # defaults
 
     return (gf_net, p_f_model, p_b_model, opto)
+
+def median_real_move(loader: DataLoader) -> list[float]:
+    moves = [[] for _ in range(action_dim)]
+    for batch in loader:
+        ts = batch[0].permute(1, 0, 2, 3)
+        ta = batch[1].permute(1, 0, 2, 3)
+        for b in range(ts.size(1)):
+            r = int(ts[1, b, 0, global_dim - 1].item()) - 2
+            for ax in range(action_dim):
+                moves[ax].append(ta[1:r, b, :, ax].abs().flatten())
+
+    return [float(torch.cat(m).median()) for m in moves]
+
+def calibrate_mean_init(
+    model: Estimator, trajs: Trajectories, target_std: float
+) -> None:
+    heads = {
+        k: model.decoder.output_projs[k] for k in ["def_mean", "off_mean"]
+    }
+    stds = {}
+
+    def record(k):
+        def hook(m, i, o):
+            stds.setdefault(k, o.detach().float().std().item())
+        return hook
+
+    hooks = [h.register_forward_hook(record(k)) for k, h in heads.items()]
+    st = trajs.states
+    if model.backwards:
+        valid_states = type(st)(
+            st.tensor[1:].reshape(-1, *st.tensor.shape[2:]))
+    else:
+        valid_states = st[~st.is_sink_state]
+    with torch.no_grad():
+        model.to_probability_distribution(
+            valid_states.to_device(st.device), None, True)
+        for k, h in heads.items():
+            h.weight.mul_(target_std / max(stds[k], 1e-12))
+    for h in hooks:  h.remove()
+
+    return None
+
+def calibrate_sigma_init(model: Estimator, sigma0: list[float]) -> None:
+    dec = model.decoder
+    us = [
+        min(max((s - dec.min_stdv) / (dec.max_stdv - dec.min_stdv), 1e-4),
+            1 - 1e-4)
+        for s in sigma0
+    ]
+    with torch.no_grad():
+        for k in ["def_stdv", "off_stdv"]:
+            b = dec.output_projs[k].bias
+            b.copy_(torch.tensor([log(u / (1 - u)) for u in us]))
+
+    return None
 
 def training_step(
     batch: tuple[torch.Tensor],
@@ -86,7 +145,7 @@ def train_model(
     training_device: torch.device,
     env_val: PlayEnv | None=None,
     patience_frac: float=0.10, eval_every: int=-1, min_delta: float=0.01,
-    use_wandb: bool=False
+    use_wandb: bool=False, calibrate_init: bool=True
 ) -> tuple[dtyp, Estimator, dtyp]:
     ctrs = subset_containers(env=env, idxs=idxs)
     dataset = OfflineTrajectoryDataset(ctrs)
@@ -114,6 +173,16 @@ def train_model(
             pin_memory=False, drop_last=True,
             worker_init_fn=seed_worker, generator=gen
         )
+
+    if calibrate_init:
+        init_loader = DataLoader(dataset, batch_size=bs, shuffle=False)
+        init_trajs = build_trajectories_from_batch(
+            batch=next(iter(init_loader)), tensor_device=training_device)
+        sigma0 = median_real_move(init_loader)
+        for m in [pf, pb]:
+            if m is None:  continue
+            calibrate_mean_init(m, init_trajs, decoder_mean_preact_std)
+            calibrate_sigma_init(m, sigma0)
 
     if min_delta < 1e-6 or min_delta > (1 - 1e-6):  min_delta = 0.01
     if patience_frac <= 0.0 or patience_frac >= 1.0:  patience_frac = 0.10

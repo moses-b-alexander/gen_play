@@ -1,5 +1,5 @@
 
-from math import sqrt
+from math import log
 import torch
 import torch.nn as nn
 
@@ -8,7 +8,6 @@ class Attender(nn.Module):
     def __init__(
         self,
         dim_embedding: int, num_heads: int,
-        tau: float, tau_stdev: float,
         dropout: float,
         pow_iters: int
     ) -> None:
@@ -23,17 +22,9 @@ class Attender(nn.Module):
             self.num_heads -= 1
 
         self.dim_head = self.dim_embedding // self.num_heads
-        self.dim_scale = sqrt(self.dim_head)
 
-        self.tau = tau if tau > 0.0 and tau < 1.0 else 1.0
-        if tau_stdev > 1e-6 and tau_stdev < 1.0:
-            unif_bnd = tau_stdev * sqrt(3)
-        else:  unif_bnd = 0.05
-
-        self.linear_kernel = torch.cos
-
-        self.t_q = nn.Parameter(torch.ones(self.num_heads))
-        self.t_k = nn.Parameter(torch.ones(self.num_heads))
+        self.log_scale = nn.Parameter(
+            torch.full((self.num_heads, 1, 1), log(4.0)))
 
         self.w_q = nn.Linear(dim_embedding, dim_embedding, bias=False)
         self.w_k = nn.Linear(dim_embedding, dim_embedding, bias=False)
@@ -51,8 +42,6 @@ class Attender(nn.Module):
             self.w_k.weight.copy_(Wp_k.view_as(self.w_k.weight))
             nn.init.xavier_uniform_(self.w_v.weight)
             nn.init.xavier_uniform_(self.w_o.weight)
-            self.t_q.data.uniform_(-unif_bnd, +unif_bnd)
-            self.t_k.data.uniform_(-unif_bnd, +unif_bnd)
 
         self.w_q = nn.utils.parametrizations.spectral_norm(
             module=self.w_q, n_power_iterations=pow_iters)
@@ -87,34 +76,16 @@ class Attender(nn.Module):
         k_b = k_h.permute(1, 2, 0, 3).contiguous()
         v_b = v_h.permute(1, 2, 0, 3).contiguous()
 
-        tau_qk = torch.sigmoid(torch.tensor(self.tau))
+        qk_b = q_b @ k_b.transpose(-2, -1)
+        qq_b = q_b.pow(2).sum(dim=-1, keepdim=True)
+        kk_b = k_b.pow(2).sum(dim=-1).unsqueeze(-2)
+        n_qk = ((2.0 * qk_b) - qq_b - kk_b).clamp(max=0.0) / self.dim_head
 
-        tt_q = (
-            tau_qk * torch.tanh(self.t_q).clamp_(min=-1.0, max=+1.0)
-        ) + 1.5
-        tt_k = (
-            tau_qk * torch.tanh(self.t_k).clamp_(min=-1.0, max=+1.0)
-        ) + 1.5
+        scale = self.log_scale.exp()
+        n_a = self.dropout(torch.softmax(n_qk * scale, dim=-1))
+        n_qkv = n_a @ v_b
 
-        tt_q *= 0.8
-        tt_k *= 0.8
-
-        q_f = self.linear_kernel(q_b / tt_q.view(-1, 1, 1).unsqueeze(0)) + 1.0
-        k_f = self.linear_kernel(k_b / tt_k.view(-1, 1, 1).unsqueeze(0)) + 1.0
-
-        num = q_f @ k_f.transpose(-2, -1)
-        num /= self.dim_scale
-        num = self.dropout(num)
-        denom = (q_f @ k_f.sum(dim=-2, keepdim=True).transpose(-2, -1)) + 1e-6
-
-        n_qk = num / denom
-        n_qkv = n_qk @ v_b
-
-        n_o1 = n_qkv.permute(0, 2, 1, 3).contiguous()
-        n_o2 = n_o1.view(N//2, TB, self.dim_embedding)
-        n_o3 = n_o2.view((N//2)*TB, -1)
-        o = self.w_o(n_o3)
-
-        z_f = o.view(N//2, TB, -1)
+        n_o = n_qkv.permute(2, 0, 1, 3).reshape(N//2, TB, self.dim_embedding)
+        z_f = self.w_o(n_o)
 
         return z_f

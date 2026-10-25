@@ -6,7 +6,7 @@ import os
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
-import xgboost as xgb # type: ignore
+import xgboost as xgb
 
 from common.constants import (
     all_players, dtyp, fps, seed, team_players
@@ -23,8 +23,7 @@ from data.constants import (
     fstv, game_time, km_alpha_decay, km_num_clusters, lstv,
     max_dx, max_dy,
     num_drives, num_games,
-    play_catgs, train_index, test_index,
-    x_field_min, x_field_max,
+    play_catgs, train_index, test_index, x_field_max,
     xgb_max_depth, xgb_num_estimators, xgb_learning_rate,
     xgb_subsample, xgb_colsample_bytree,
     y_bnd, y_hash
@@ -287,7 +286,14 @@ def get_data(
         (track.play_uuid.isna()) | (track.timestamp.isna()) |
         (track.time_since_snap.isna()) | (track.player_id.isna()),
     "play_uuid"].unique()
-    track = track.loc[~track.play_uuid.isin(invalid_plays_1),]
+    track = track.loc[~track.play_uuid.isin(invalid_plays_1),].copy()
+
+    track_frames = track.groupby(["play_uuid", "timestamp"], sort=False)
+    invalid_plays_2 = track.loc[
+        (track_frames["x"].transform(lambda s: s.isna().all())) |
+        (track_frames["y"].transform(lambda s: s.isna().all())),
+    "play_uuid"].unique()
+    track = track.loc[~track.play_uuid.isin(invalid_plays_2),].copy()
 
     track[["player_offense", "player_defense"]] = False
     track.loc[track.team_id == track.play_offense_team_id,
@@ -307,21 +313,21 @@ def get_data(
         ~track.offense_left_to_right.astype("boolean").fillna(False), "y"
     ].mul(-1)
 
-    invalid_plays_2_defense = track.loc[
+    invalid_plays_3_defense = track.loc[
         (track.player_defense & (
             (track.position_code == "OL") |
             (track.position_code == "TE") | (track.position_code == "WR") |
             (track.position_code == "RB") | (track.position_code == "QB")
         )),
     "play_uuid"].unique()
-    invalid_plays_2_offense = track.loc[
+    invalid_plays_3_offense = track.loc[
         (track.player_offense & (
             (track.position_code == "DB") | (track.position_code == "LB") |
             (track.position_code == "DL")
         )),
     "play_uuid"].unique()
-    track = track.loc[~track.play_uuid.isin(invalid_plays_2_defense),]
-    track = track.loc[~track.play_uuid.isin(invalid_plays_2_offense),]
+    track = track.loc[~track.play_uuid.isin(invalid_plays_3_defense),]
+    track = track.loc[~track.play_uuid.isin(invalid_plays_3_offense),].copy()
 
     track["player_post_snap"] = False
     track.loc[track.time_since_snap >= 0.0, "player_post_snap"] = True
@@ -378,11 +384,18 @@ def get_data(
         ["play_uuid", "player_uuid"], sort=False
     )["player_y"].diff(periods=+1)
 
-    invalid_plays_3 = track.loc[
-        ((track.player_dx > +max_dx) | (track.player_dx < -max_dx)) |
-        ((track.player_dy > +max_dy) | (track.player_dy < -max_dy)),
+    frame_dt = 1 / (fps * 100)
+    track["frame_step"] = track.groupby(
+        ["play_uuid", "player_uuid"], sort=False
+    )["frame_time"].diff(periods=+1)
+    invalid_plays_4 = track.loc[
+        (track.frame_step <= 1.5 * frame_dt) & (
+            ((track.player_dx > +max_dx) | (track.player_dx < -max_dx)) |
+            ((track.player_dy > +max_dy) | (track.player_dy < -max_dy))
+        ),
     "play_uuid"].unique()
-    track = track.loc[~track.play_uuid.isin(invalid_plays_3),]
+    track = track.loc[~track.play_uuid.isin(invalid_plays_4),].copy()
+    track = track.drop(columns=["frame_step"])
 
     track[[
         "player_vx", "player_vy", "player_ax", "player_ay",
@@ -466,6 +479,76 @@ def get_data(
     track_new = track_new.sort_values(by=frame_colnames[:-1])
     track_new = track_new.reset_index(drop=True)
 
+    play_ids = track_new.play_uuid
+    frame_pos = track_new.groupby(play_ids, sort=False).cumcount()
+    for n in range(1, all_players + 1):
+        row_missing = track_new[f"player_defense-{n:02d}"].isna()
+        track_new.loc[row_missing, f"player_defense-{n:02d}"] = \
+            n <= team_players
+        track_new.loc[row_missing, f"player_offense-{n:02d}"] = \
+            n > team_players
+        track_new.loc[row_missing, [
+            f"player_position_{p}-{n:02d}"
+            for p in ["ol", "te", "wr", "rb", "qb", "db", "lb", "dl"]
+        ]] = False
+        track_new.loc[row_missing, f"player_position_na-{n:02d}"] = True
+        track_new[f"player_uuid-{n:02d}"] = track_new[
+            f"player_uuid-{n:02d}"
+        ].groupby(play_ids).ffill().groupby(play_ids).bfill()
+
+        for c in [f"player_x-{n:02d}", f"player_y-{n:02d}"]:
+            track_new[c] = track_new[c].astype(float)
+            known = track_new[c].notna()
+            pos_prev = frame_pos.where(known).groupby(play_ids).ffill()
+            pos_next = frame_pos.where(known).groupby(play_ids).bfill()
+            val_prev = track_new[c].groupby(play_ids).ffill()
+            val_next = track_new[c].groupby(play_ids).bfill()
+            fillable = (
+                ~known & pos_prev.notna() & pos_next.notna() &
+                ((pos_next - pos_prev - 1) <= fps)
+            )
+            track_new.loc[fillable, c] = (
+                val_prev + (val_next - val_prev) *
+                (frame_pos - pos_prev) / (pos_next - pos_prev).where(fillable)
+            )[fillable]
+
+    snap_pos = frame_pos.where(track_new.frame_time_snap >= 0.0).groupby(
+        play_ids).transform("min")
+    in_window = frame_pos >= (snap_pos - 2)
+    frame_step = track_new.groupby(play_ids, sort=False)["frame_time"].diff()
+    invalid_plays_5 = track_new.loc[
+        in_window & (
+            track_new[[
+                f"player_{a}-{n:02d}"
+                for a in ["x", "y"] for n in range(1, all_players + 1)
+            ]].isna().any(axis=1) |
+            (frame_step > 1.5 * frame_dt)
+        ),
+    "play_uuid"].unique()
+    track_new = track_new.loc[~track_new.play_uuid.isin(invalid_plays_5),]
+    track_new = track_new.reset_index(drop=True)
+
+    play_ids = track_new.play_uuid
+    for n in range(1, all_players + 1):
+        for a in ["x", "y"]:
+            d = track_new[f"player_{a}-{n:02d}"].groupby(play_ids).diff()
+            track_new[f"player_d{a}-{n:02d}"] = d
+            track_new[f"player_v{a}-{n:02d}"] = d
+            track_new[f"player_a{a}-{n:02d}"] = d.groupby(play_ids).diff()
+        track_new[f"player_yabs-{n:02d}"] = \
+            track_new[f"player_y-{n:02d}"].abs()
+
+    invalid_plays_6 = track_new.loc[(
+        track_new[[
+            f"player_dx-{n:02d}" for n in range(1, all_players + 1)
+        ]].abs().gt(max_dx).any(axis=1) |
+        track_new[[
+            f"player_dy-{n:02d}" for n in range(1, all_players + 1)
+        ]].abs().gt(max_dy).any(axis=1)
+    ), "play_uuid"].unique()
+    track_new = track_new.loc[~track_new.play_uuid.isin(invalid_plays_6),]
+    track_new = track_new.reset_index(drop=True)
+
     track_new["defense_ct"] = \
         track_new[[
             f"player_defense-{n:02d}" for n in range(1, all_players + 1)
@@ -477,11 +560,12 @@ def get_data(
     track_new["defense_ct"] = track_new["defense_ct"].astype(int)
     track_new["offense_ct"] = track_new["offense_ct"].astype(int)
 
-    invalid_plays_4 = track_new.loc[
+    invalid_plays_7 = track_new.loc[
         (track_new.defense_ct != team_players) |
         (track_new.offense_ct != team_players),
     "play_uuid"].unique()
-    track_new = track_new.loc[~track_new.play_uuid.isin(invalid_plays_4),]
+    track_new = \
+        track_new.loc[~track_new.play_uuid.isin(invalid_plays_7),].copy()
 
     track_new["all_ct"] = track_new.defense_ct + track_new.offense_ct
     track_new["no_ct"] = track_new.all_ct.rsub(all_players)
@@ -812,21 +896,21 @@ def pad_plays(
         zerrow_df = zerrow_df.copy()
         zerrow_df[[
             f"player_offense-{n:02d}" for n in range (1, team_players + 1)
-        ]] = col_types["float"](1.0)
+        ]] = col_types["float"](0.0)
         zerrow_df = zerrow_df.copy()
         zerrow_df[[
             f"player_offense-{n:02d}"
             for n in range (team_players + 1, all_players + 1)
-        ]] = col_types["float"](0.0)
+        ]] = col_types["float"](1.0)
         zerrow_df = zerrow_df.copy()
         zerrow_df[[
             f"player_defense-{n:02d}"
             for n in range (team_players + 1, all_players + 1)
-        ]] = col_types["float"](1.0)
+        ]] = col_types["float"](0.0)
         zerrow_df = zerrow_df.copy()
         zerrow_df[[
             f"player_defense-{n:02d}" for n in range (1, team_players + 1)
-        ]] = col_types["float"](0.0)
+        ]] = col_types["float"](1.0)
         zerrow_df = zerrow_df.copy()
         zerrow_df["play_true_length"] = col_types["float"]((sdf.shape[0] + 2))
         zerrow_df = zerrow_df.copy()
@@ -838,21 +922,21 @@ def pad_plays(
         empty_df = empty_df.copy()
         empty_df[[
             f"player_offense-{n:02d}" for n in range (1, team_players + 1)
-        ]] = col_types["float"](1.0)
+        ]] = col_types["float"](0.0)
         empty_df = empty_df.copy()
         empty_df[[
             f"player_offense-{n:02d}"
             for n in range (team_players + 1, all_players + 1)
-        ]] = col_types["float"](0.0)
+        ]] = col_types["float"](1.0)
         empty_df = empty_df.copy()
         empty_df[[
             f"player_defense-{n:02d}"
             for n in range (team_players + 1, all_players + 1)
-        ]] = col_types["float"](1.0)
+        ]] = col_types["float"](0.0)
         empty_df = empty_df.copy()
         empty_df[[
             f"player_defense-{n:02d}" for n in range (1, team_players + 1)
-        ]] = col_types["float"](0.0)
+        ]] = col_types["float"](1.0)
         empty_df = empty_df.copy()
         empty_df[[
             f"player_position_na-{n:02d}" for n in range(1, all_players + 1)
@@ -1256,6 +1340,8 @@ def postprocess_df(
 
     df = set_window(df, window_len=mw)
 
+    if ad <= 0.0 or ad >= 1.0:  ad = km_alpha_decay * 1.0
+    if nc <= 0:  nc = km_num_clusters * 1
     df = add_formation_feature(df, {"alpha_decay": ad, "num_clusters": nc})
 
     if add_xrec:

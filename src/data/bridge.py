@@ -45,6 +45,16 @@ def tensorize_df(
         df[metadata_colnames].values, dtype=torch.float32)
     metadata_tensor = metadata_tensor.to(tensorization_device)
 
+    next_real = torch.zeros(
+        df.shape[0], dtype=torch.bool, device=tensorization_device)
+    next_real[:-1] = (
+        (metadata_tensor[1:, metadata_colnames.index("play_padded")] == 0) &
+        (metadata_tensor[1:, metadata_colnames.index("play_is_last")] == 0)
+    )
+    action_tensor = torch.cat(
+        [action_tensor[1:], torch.zeros_like(action_tensor[:1])], dim=0)
+    action_tensor[~next_real] = 0.0
+
     index_tensor = torch.full((df.shape[0],), play_index, dtype=torch.int64)
     index_tensor = index_tensor.to(tensorization_device)
 

@@ -13,6 +13,8 @@ state_dim = global_dim + agent_dim
 
 action_dim = 2
 
+decoder_mean_preact_std = 0.1
+
 play_tensor_indices = {
     "game": [0, 1],
     "def_count": [2, 3, 6],
