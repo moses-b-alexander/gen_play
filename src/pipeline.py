@@ -45,6 +45,9 @@ import run_config as rc
 
 
 def run_pipeline() -> None:
+    if "--motion-fit" in sys.argv or "--motion-preview" in sys.argv:
+        from motion_run import run
+        return run(sys.argv[1:])
     print("\n\nMain.\n\n")
     print(strftime("%Y-%m-%d | %H:%M:%S", localtime()))
     t0 = perf_counter()

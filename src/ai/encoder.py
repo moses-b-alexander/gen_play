@@ -77,6 +77,7 @@ class Encoder(nn.Module):
         backwards: bool
     ) -> None:
         super().__init__()
+        self.local_temperature = False
 
         self.checkpoints = True
 
@@ -770,25 +771,15 @@ class Encoder(nn.Module):
             attn = self.player_gate_attn_encs[k]
             norm2 = self.player_post_gate_attn_projs[k]
         xv = norm1(v)
-        xv_shape = xv.shape
-        TBN, d = xv_shape
-        T = self.trajectory_length - 2
-        N = self.player_count * 2
+        players = self.player_count
         if spl:
-            B = (TBN // T) // N
-            xx = xv.reshape(2, T, B, N//2, -1)
-            xq, xk = xx.unbind(dim=0)
-            xq, xk = \
-                xq.permute(2, 0, 1, 3), xk.permute(2, 0, 1, 3)
+            xq, xk = xv.reshape(-1, 2, players, xv.shape[-1]).unbind(dim=1)
         else:
-            B = (TBN // T) // (N// 2)
-            xq, xk = xv.clone(), xv.clone()
-        xq, xk = \
-            xq.reshape(N//2, T*B, -1), xk.reshape(N//2, T*B, -1)
-        a = attn(xq, xk, xk)
-        ar = a.reshape(T*B*(N//2), -1)
-        aa = norm2(ar)
-        return aa
+            xq = xk = xv.reshape(-1, players, xv.shape[-1])
+        queries = xq.transpose(0, 1)
+        keys = xk.transpose(0, 1)
+        a = attn(queries, keys, keys)
+        return norm2(a.transpose(0, 1).reshape(-1, a.shape[-1]))
     def apply_role_gate(self, d, k):
         avp = d["acceleration"] + d["velocity"] + d["position"]
         xy = d["x"] + d["y"]
@@ -832,7 +823,9 @@ class Encoder(nn.Module):
     def apply_global_conditioning(self, v, g, h, k):
         z_u = torch.sigmoid(self.conditioning_u[k](g))
         z_v = self.conditioning_v[k](v * z_u)
-        z_flr = torch.sigmoid((v.size(-1) / torch.linalg.norm(v)))
+        norm = (v.norm(dim=-1, keepdim=True).clamp_min(1e-8) if self.local_temperature
+                else torch.linalg.norm(v))
+        z_flr = torch.sigmoid(v.size(-1) / norm)
         z_flr *= 2.0
         z_tau = z_flr + (
             (2.0 - z_flr) * torch.sigmoid(self.tau_conditioning)

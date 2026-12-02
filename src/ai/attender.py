@@ -13,6 +13,7 @@ class Attender(nn.Module):
         pow_iters: int
     ) -> None:
         super().__init__()
+        self.retain_query = False
 
         self.num_heads = num_heads
 
@@ -110,11 +111,7 @@ class Attender(nn.Module):
         n_qk = num / denom
         n_qkv = n_qk @ v_b
 
-        n_o1 = n_qkv.permute(0, 2, 1, 3).contiguous()
-        n_o2 = n_o1.view(N//2, TB, self.dim_embedding)
-        n_o3 = n_o2.view((N//2)*TB, -1)
-        o = self.w_o(n_o3)
-
-        z_f = o.view(N//2, TB, -1)
-
-        return z_f
+        # Restore player, frame/batch and embedding axes after the head reduction.
+        by_player = n_qkv.permute(2, 0, 1, 3).reshape(N//2, TB, self.dim_embedding)
+        attended = self.w_o(by_player)
+        return x1 + attended if self.retain_query else attended

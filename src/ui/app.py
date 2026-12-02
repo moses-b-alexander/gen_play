@@ -332,8 +332,9 @@ def build_page() -> None:
             return
         if not _save_active():
             return
+        motion_args = sys.argv[1:] if "--motion-fit" in sys.argv or "--motion-preview" in sys.argv else []
         state["process"] = subprocess.Popen(
-            [sys.executable, str(PIPELINE_SCRIPT)], cwd=str(PROJECT_ROOT),
+            [sys.executable, str(PIPELINE_SCRIPT), *motion_args], cwd=str(PROJECT_ROOT),
         )
         _refresh_run_pill()
         ui.notify(
