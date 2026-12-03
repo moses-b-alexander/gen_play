@@ -1,12 +1,11 @@
 
 from common.constants import fps
 from data.constants import max_play_frames
+from run_config import active_slug
 
 
 max_configs = 10
 max_name_length = 24
-
-active_slug = "current_config"
 
 groups = [
     "Optimizer", "Schedule", "Validation", "Model",

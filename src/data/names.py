@@ -1,5 +1,6 @@
 
-from common.constants import all_players, team_players
+from common.constants import all_players
+from data.constants import state_mapping
 
 
 metadata_colnames = [
@@ -11,40 +12,21 @@ metadata_colnames = [
 reward_colname = "play_yards_gained"
 # reward_colname = "play_xrec"
 
+# Serialized order of each player's displacement and field coordinates.
+action_axes = ("x", "y")
 action_colnames = [
-    [f"player_dx-{n:02d}", f"player_dy-{n:02d}"]
+    [f"player_d{axis}-{n:02d}" for axis in action_axes]
     for n in range(1, all_players + 1)
 ]
-action_flattened_colnames =  [c for l in action_colnames for c in l]
+action_flattened_colnames = [c for cols in action_colnames for c in cols]
 
-play_state_colnames = [
-    "game_season", "game_week",
-    "play_defense_drive", "play_defense_game", "play_defense_in_lead",
-    "play_defense_is_home_team", "play_defense_play", "play_defense_timeouts",
-    "play_down", "play_formation_distance", "play_formation_entropy",
-    "play_offense_drive", "play_offense_game", "play_offense_in_lead",
-    "play_offense_is_home_team", "play_offense_play", "play_offense_timeouts",
-    "play_quarter", "play_score_difference", "play_score_equal",
-    "play_snap_center", "play_snap_left", "play_snap_right",
-    "play_snap_x", "play_snap_y",
-    "play_time",
-    "play_yards_needed",
-    "play_true_length",
+_native_state_columns = [state_mapping[index][1] for index in sorted(state_mapping)]
+play_state_colnames = [name for name in _native_state_columns if not name.startswith("player_")]
+_player_state_columns = [name for name in _native_state_columns if name.startswith("player_")]
+player_state_colnames = [
+    [f"{name}-{n:02d}" for name in _player_state_columns]
+    for n in range(1, all_players + 1)
 ]
-player_state_colnames = [[
-    f"player_ax-{n:02d}", f"player_ay-{n:02d}",
-    f"player_position_db-{n:02d}", f"player_position_dl-{n:02d}",
-    f"player_position_lb-{n:02d}",
-    f"player_position_na-{n:02d}",
-    f"player_position_ol-{n:02d}",
-    f"player_position_qb-{n:02d}", f"player_position_rb-{n:02d}",
-    f"player_position_te-{n:02d}", f"player_position_wr-{n:02d}",
-    f"player_pre_snap-{n:02d}", f"player_post_snap-{n:02d}",
-    f"player_vx-{n:02d}", f"player_vy-{n:02d}",
-    f"player_x-{n:02d}", f"player_y-{n:02d}",
-    f"player_yabs-{n:02d}",
-    f"player_defense-{n:02d}", f"player_offense-{n:02d}",
-] for n in range(1, all_players + 1)]
 player_state_flattened_colnames = \
     [c for l in player_state_colnames for c in l]
 state_colnames = play_state_colnames + player_state_flattened_colnames
@@ -169,15 +151,11 @@ player_float_flattened_colnames = [[
 player_float_flattened_colnames = \
     [cc for c in player_float_flattened_colnames for cc in c]
 
-player_delta_colnames = [
-    [f"player_dx-{n:02d}", f"player_dy-{n:02d}"]
-    for n in range(1, all_players + 1)
-]
-player_delta_flattened_colnames = \
-    [c for l in player_delta_colnames for c in l]
+player_delta_colnames = action_colnames
+player_delta_flattened_colnames = action_flattened_colnames
 
 player_location_colnames = [
-    [f"player_x-{n:02d}", f"player_y-{n:02d}"]
+    [f"player_{axis}-{n:02d}" for axis in action_axes]
     for n in range(1, all_players + 1)
 ]
 player_location_flattened_colnames = \

@@ -1,0 +1,3566 @@
+{
+  "split": "test",
+  "train_plays": 160,
+  "test_plays": 25,
+  "draws": 16,
+  "all_role_scale_sha256": "4ea583faa5c452225d27b41774b6bfeb5f965b819b86c70eaabd77c8d82b6ec2",
+  "draw_seed": 12091,
+  "action_seed": 1012094,
+  "batch": 4,
+  "endpoint_range_nominal": 0.8823529411764706,
+  "scores": {
+    "Tuned yardage": {
+      "checkpoint_sha256": "2c4d697a16357d2f0b84f35eda9fd6b0716755c74175b83cfb4659d91be62dc6",
+      "overall": {
+        "path_energy": 1.2212868855614791,
+        "endpoint_error": 4.196238302231485,
+        "draw_spread": 4.034427795410156,
+        "endpoint_coverage_downfield": 0.8836363636363636,
+        "endpoint_coverage_lateral": 0.8309090909090909,
+        "role_energy": 0.7606765775539799,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.255864901938175,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.154666010430983,
+        "all_role_geometry_energy": 0.8717852375600198,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 0.6550576775173717,
+          "endpoint_error": 3.2671693770190906,
+          "draw_spread": 4.109748268127442,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 3.6216520404815675,
+          "generated_abs_lateral": 2.089229860305786,
+          "geometry_energy": 1.1551179819900161
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 1.383132274599759,
+          "endpoint_error": 4.718394974281003,
+          "draw_spread": 4.007810831069946,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 6.560668430328369,
+          "generated_abs_lateral": 2.599202094078064,
+          "geometry_energy": 0.800409205789751
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 1.565475620304782,
+          "endpoint_error": 5.341101143612362,
+          "draw_spread": 4.159525470733643,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 5.60018928527832,
+          "generated_abs_lateral": 2.511412944793701,
+          "geometry_energy": 0.5552858628018325
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 1.7401091059234342,
+          "endpoint_error": 5.586707983792868,
+          "draw_spread": 4.07593147277832,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 3.226183981895447,
+          "generated_abs_lateral": 2.7307998371124267,
+          "geometry_energy": 0.5982621500666299
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 0.9153400240848115,
+          "endpoint_error": 3.7005382283746355,
+          "draw_spread": 4.224692888259888,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 2.586932210922241,
+          "generated_abs_lateral": 2.1648797845840453,
+          "geometry_energy": 0.9807180550982207
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.1563927536404497,
+          "endpoint_error": 4.092976092273805,
+          "draw_spread": 3.782932424545288,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 3.1998159313201904,
+          "generated_abs_lateral": 2.3680280876159667,
+          "geometry_energy": 0.6217545564841398
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.3558767206197617,
+          "endpoint_error": 4.7356042172467685,
+          "draw_spread": 4.207690811157226,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 2.903641095161438,
+          "generated_abs_lateral": 2.1868515729904177,
+          "geometry_energy": 0.7282357180081885
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 0.8891446234165672,
+          "endpoint_error": 3.5679515165652185,
+          "draw_spread": 4.020735244750977,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 4.283110313415527,
+          "generated_abs_lateral": 2.1545104360580445,
+          "geometry_energy": 0.8285299453792067
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.6314587247371674,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.7701951146125794,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 1.16875066280365,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.7878734278678894
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.11556150943462025,
+            "spread": 0.3244097912741013,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.3574177980332533,
+            "spread": 0.8888724265565523,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 0.7492973411013076,
+            "spread": 1.6189127785667403,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 1.2657285388334516,
+            "spread": 2.484037435072791,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 1.863248744037926,
+            "spread": 3.462054760849827,
+            "plays": 25
+          }
+        ],
+        "energy": 0.8702507862881117,
+        "spread": 1.7556574384640025,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 1.2299063583550165,
+          "endpoint_error": 4.172638973413359,
+          "draw_spread": 4.0406412428075615,
+          "endpoint_coverage_downfield": 0.8966942148760331,
+          "endpoint_coverage_lateral": 0.8305785123966942,
+          "role_energy": 0.7920649285778406,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.1488953772783566,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 4.8241524500366575,
+          "all_role_geometry_energy": 0.8619878067519676,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 1.2732280173904746,
+          "endpoint_error": 4.3433021681087,
+          "draw_spread": 4.034310681479318,
+          "endpoint_coverage_downfield": 0.844155844155844,
+          "endpoint_coverage_lateral": 0.8181818181818182,
+          "role_energy": 0.842286078551296,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 2.2288713362278934,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 3.0519489483783753,
+          "all_role_geometry_energy": 0.9204189650733242,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 1.155800867914068,
+          "endpoint_error": 4.08625909592561,
+          "draw_spread": 4.024780920573643,
+          "endpoint_coverage_downfield": 0.9025974025974026,
+          "endpoint_coverage_lateral": 0.8441558441558442,
+          "role_energy": 0.6297425249477399,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.4509534349710287,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.205332953103244,
+          "all_role_geometry_energy": 0.8385474727450827,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      }
+    },
+    "Tuned all-role IRL": {
+      "checkpoint_sha256": "1f153722d0b5848cb1b25ce3779c9eab4915f0315dec0577fdb60c8b09580459",
+      "overall": {
+        "path_energy": 1.2345274685908243,
+        "endpoint_error": 4.169305628164872,
+        "draw_spread": 3.934347972869873,
+        "endpoint_coverage_downfield": 0.8563636363636364,
+        "endpoint_coverage_lateral": 0.8218181818181819,
+        "role_energy": 0.8322900762812638,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.334235659483062,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.147261313290596,
+        "all_role_geometry_energy": 0.9006653874064317,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 0.6525791172191007,
+          "endpoint_error": 3.187990791524748,
+          "draw_spread": 3.99853310585022,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 3.235945978164673,
+          "generated_abs_lateral": 2.073818116188049,
+          "geometry_energy": 1.1196098508865007
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 1.4196635032140523,
+          "endpoint_error": 4.7573369051407735,
+          "draw_spread": 3.925990800857544,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 6.007695236206055,
+          "generated_abs_lateral": 2.6483384561538696,
+          "geometry_energy": 0.8229539201256826
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 1.620078243717579,
+          "endpoint_error": 5.310815370959652,
+          "draw_spread": 3.8955471229553225,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 5.111682567596436,
+          "generated_abs_lateral": 2.409404444694519,
+          "geometry_energy": 0.5584304136101292
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 1.7811963566284295,
+          "endpoint_error": 5.545801604871726,
+          "draw_spread": 3.9487074184417725,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 3.75266809463501,
+          "generated_abs_lateral": 2.703409638404846,
+          "geometry_energy": 0.6187641047046984
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 0.9411483209860586,
+          "endpoint_error": 3.6295055150193893,
+          "draw_spread": 4.002965774536133,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 3.0346128845214846,
+          "generated_abs_lateral": 2.1133213901519774,
+          "geometry_energy": 1.0805834807169932
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.15909773383135,
+          "endpoint_error": 4.082266515525321,
+          "draw_spread": 3.777287492752075,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 2.8966474533081055,
+          "generated_abs_lateral": 2.2880188465118407,
+          "geometry_energy": 0.6477317805585737
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.3338381725105901,
+          "endpoint_error": 4.686348845406635,
+          "draw_spread": 4.157194404602051,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 2.5907590532302858,
+          "generated_abs_lateral": 2.148808445930481,
+          "geometry_energy": 0.7584359428004978
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 0.9101745830131724,
+          "endpoint_error": 3.597656128119792,
+          "draw_spread": 3.9652609634399414,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 3.883583765029907,
+          "generated_abs_lateral": 2.081267948150635,
+          "geometry_energy": 0.9060476727233197
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.5728114175796509,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.7589776813983917,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 0.8509394550323486,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.787482545375824
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.11589214246366053,
+            "spread": 0.31562672924299845,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.36129465705456665,
+            "spread": 0.8674019521880719,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 0.759040074962734,
+            "spread": 1.579716388902803,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 1.2804414879245096,
+            "spread": 2.421015594696828,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 1.8837457530833635,
+            "spread": 3.374012729730361,
+            "plays": 25
+          }
+        ],
+        "energy": 0.8800828230977671,
+        "spread": 1.7115546789522125,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 1.2170000883889083,
+          "endpoint_error": 4.10132168243965,
+          "draw_spread": 3.926943692294034,
+          "endpoint_coverage_downfield": 0.8760330578512397,
+          "endpoint_coverage_lateral": 0.8181818181818182,
+          "role_energy": 0.8724875097708278,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.2564123582307802,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 4.835625591726252,
+          "all_role_geometry_energy": 0.8949893296569733,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 1.2996107575845908,
+          "endpoint_error": 4.348007482888508,
+          "draw_spread": 3.95466525214059,
+          "endpoint_coverage_downfield": 0.8051948051948051,
+          "endpoint_coverage_lateral": 0.8051948051948052,
+          "role_energy": 0.9069093923916578,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 2.312053425873914,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 3.0482614125687855,
+          "all_role_geometry_energy": 0.9558066951912576,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 1.1969872056286401,
+          "endpoint_error": 4.097435688152297,
+          "draw_spread": 3.9256659916469028,
+          "endpoint_coverage_downfield": 0.8766233766233766,
+          "endpoint_coverage_lateral": 0.8441558441558442,
+          "role_energy": 0.694503364687269,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.4787116522029384,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.164545919327807,
+          "all_role_geometry_energy": 0.8544435989421826,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      }
+    },
+    "Yardage at IRL settings": {
+      "checkpoint_sha256": "60d6c7b6e30518443f1d6841f5403146efbde5ad38f43b1797178cc85f6757a9",
+      "overall": {
+        "path_energy": 1.2215802058481875,
+        "endpoint_error": 4.14929707928039,
+        "draw_spread": 3.935893249511719,
+        "endpoint_coverage_downfield": 0.8781818181818182,
+        "endpoint_coverage_lateral": 0.8290909090909092,
+        "role_energy": 0.77512340757215,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.282993625133076,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.026870978011071,
+        "all_role_geometry_energy": 0.8790959084407818,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 0.695342319770596,
+          "endpoint_error": 3.238301677109161,
+          "draw_spread": 3.992644157409668,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 2.9268864011764526,
+          "generated_abs_lateral": 2.07861198425293,
+          "geometry_energy": 1.1298809921250887
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 1.3941764411945514,
+          "endpoint_error": 4.732090923622392,
+          "draw_spread": 3.970932950973511,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 6.55535737991333,
+          "generated_abs_lateral": 2.6594639825820923,
+          "geometry_energy": 0.8178442661463674
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 1.629530009587154,
+          "endpoint_error": 5.44883853494954,
+          "draw_spread": 4.118861961364746,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 5.756627750396729,
+          "generated_abs_lateral": 2.430827593803406,
+          "geometry_energy": 0.5513495460366241
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 1.7129803909540908,
+          "endpoint_error": 5.5553282408341,
+          "draw_spread": 4.130832767486572,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 3.0476816511154174,
+          "generated_abs_lateral": 2.7531952142715452,
+          "geometry_energy": 0.6045431621591102
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 0.9233770979199685,
+          "endpoint_error": 3.598973635710257,
+          "draw_spread": 3.9933120155334474,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 2.730172529220581,
+          "generated_abs_lateral": 2.1106734895706176,
+          "geometry_energy": 1.005124496521774
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.1256357948180513,
+          "endpoint_error": 4.005728623547062,
+          "draw_spread": 3.703843660354614,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 2.778923301696777,
+          "generated_abs_lateral": 2.2776315021514892,
+          "geometry_energy": 0.6190157550196382
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.3411179052758546,
+          "endpoint_error": 4.61364485776832,
+          "draw_spread": 4.0000496768951415,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 2.02417046546936,
+          "generated_abs_lateral": 2.1096132516860964,
+          "geometry_energy": 0.7531030833672654
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 0.8876192647937294,
+          "endpoint_error": 3.5741150834467588,
+          "draw_spread": 4.01535195350647,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 3.8849413108825686,
+          "generated_abs_lateral": 2.1006401205062866,
+          "geometry_energy": 0.8473526158617546
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.5861731874942779,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.7526841187477111,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 1.0703878259658814,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.785751656293869
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.11451783733800265,
+            "spread": 0.3150926277014422,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.3552357014904398,
+            "spread": 0.8626777210491485,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 0.7472062236177553,
+            "spread": 1.5687537764880912,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 1.264669161757446,
+            "spread": 2.4072024667257326,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 1.864708531502626,
+            "spread": 3.36325649122129,
+            "plays": 25
+          }
+        ],
+        "energy": 0.8692674911412539,
+        "spread": 1.7033966166371408,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 1.2265397000329736,
+          "endpoint_error": 4.116032925833339,
+          "draw_spread": 3.9371746236627754,
+          "endpoint_coverage_downfield": 0.884297520661157,
+          "endpoint_coverage_lateral": 0.8181818181818182,
+          "role_energy": 0.8123133421994246,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.207843525334003,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 4.672739032251938,
+          "all_role_geometry_energy": 0.8775832868521019,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 1.2654628778204178,
+          "endpoint_error": 4.271881727943952,
+          "draw_spread": 3.9289608682904924,
+          "endpoint_coverage_downfield": 0.8506493506493508,
+          "endpoint_coverage_lateral": 0.8181818181818181,
+          "role_energy": 0.8370204961698313,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 2.2417869348860373,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 2.9914338079952225,
+          "all_role_geometry_energy": 0.9273229901358991,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 1.1699040430141507,
+          "endpoint_error": 4.078984671747908,
+          "draw_spread": 3.940812042781285,
+          "endpoint_coverage_downfield": 0.8961038961038962,
+          "endpoint_coverage_lateral": 0.8571428571428573,
+          "role_energy": 0.6547849931316089,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.4422933293500857,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.047372634219843,
+          "all_role_geometry_energy": 0.8332458035278758,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      }
+    },
+    "IRL at yardage settings": {
+      "checkpoint_sha256": "01f018894af05e75b2da39c524ac03f8feeb3e7a96d6b45a65c80a5ef0dbd38c",
+      "overall": {
+        "path_energy": 1.2421775880610542,
+        "endpoint_error": 4.22851628952148,
+        "draw_spread": 4.019122009277344,
+        "endpoint_coverage_downfield": 0.86,
+        "endpoint_coverage_lateral": 0.8327272727272726,
+        "role_energy": 0.8888105340410601,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.4448267646125093,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.351540869352597,
+        "all_role_geometry_energy": 0.9422850848898368,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 0.6389522881819569,
+          "endpoint_error": 3.2247271703456617,
+          "draw_spread": 4.0451669597625735,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 3.4511881971359255,
+          "generated_abs_lateral": 2.097836289405823,
+          "geometry_energy": 1.1148152090682317
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 1.436725221561122,
+          "endpoint_error": 4.900463165102343,
+          "draw_spread": 4.185154619216919,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 6.074584579467773,
+          "generated_abs_lateral": 2.643239278793335,
+          "geometry_energy": 0.860943474096616
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 1.5643150974639957,
+          "endpoint_error": 5.440386002376124,
+          "draw_spread": 4.377679624557495,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 4.313275003433228,
+          "generated_abs_lateral": 2.504862060546875,
+          "geometry_energy": 0.5880720395975936
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 1.7013989566169314,
+          "endpoint_error": 5.497337164724634,
+          "draw_spread": 4.116183805465698,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 2.8559175443649294,
+          "generated_abs_lateral": 2.734236660003662,
+          "geometry_energy": 0.6034356557295546
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 0.9473350044300969,
+          "endpoint_error": 3.699691523144227,
+          "draw_spread": 4.132630891799927,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 2.9338449001312257,
+          "generated_abs_lateral": 2.156949200630188,
+          "geometry_energy": 1.1656272074186405
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.138969288013481,
+          "endpoint_error": 4.05518753103849,
+          "draw_spread": 3.767873992919922,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 3.08909049987793,
+          "generated_abs_lateral": 2.345321521759033,
+          "geometry_energy": 0.6937857921273131
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.441146719976418,
+          "endpoint_error": 4.855948161644696,
+          "draw_spread": 4.1115939331054685,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 2.889011344909668,
+          "generated_abs_lateral": 2.2306824207305906,
+          "geometry_energy": 0.7778630539462563
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 0.9409169958399165,
+          "endpoint_error": 3.649542518044086,
+          "draw_spread": 3.9390214920043944,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 3.3196419048309327,
+          "generated_abs_lateral": 2.0874947118759155,
+          "geometry_energy": 0.9955054451183208
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.6074261355400086,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.779904818534851,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 0.7905422067642212,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.8071270310878753
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.11701755476095398,
+            "spread": 0.3248372141615084,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.36527135328584714,
+            "spread": 0.8897896915093777,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 0.7665002164019407,
+            "spread": 1.6173716882840197,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 1.2899412730186781,
+            "spread": 2.4778968104290042,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 1.8939667345948898,
+            "spread": 3.45116845916272,
+            "plays": 25
+          }
+        ],
+        "energy": 0.8865394264124622,
+        "spread": 1.752212772709326,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 1.2462569676048652,
+          "endpoint_error": 4.190537229226866,
+          "draw_spread": 4.025494293733076,
+          "endpoint_coverage_downfield": 0.8760330578512395,
+          "endpoint_coverage_lateral": 0.8347107438016529,
+          "role_energy": 0.9326586041966466,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.357919327019715,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 5.025157337419937,
+          "all_role_geometry_energy": 0.9400052322781355,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 1.2916064601293893,
+          "endpoint_error": 4.35783076381554,
+          "draw_spread": 4.007412399564471,
+          "endpoint_coverage_downfield": 0.8116883116883117,
+          "endpoint_coverage_lateral": 0.8116883116883117,
+          "role_energy": 0.9661324607854649,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 2.4167467759012458,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 3.2063684317076873,
+          "all_role_geometry_energy": 0.9847735644460515,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 1.1863382624238732,
+          "endpoint_error": 4.158883195690388,
+          "draw_spread": 4.020818029131208,
+          "endpoint_coverage_downfield": 0.8831168831168831,
+          "endpoint_coverage_lateral": 0.8506493506493505,
+          "role_energy": 0.742584497052163,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.609475583826737,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.438173142891684,
+          "all_role_geometry_energy": 0.9033792308662959,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      }
+    },
+    "Earlier yardage": {
+      "checkpoint_sha256": "147f56b10112276de6cbc97ee7277777fba2189c429d1251afa54e81a7e37bf1",
+      "overall": {
+        "path_energy": 1.273950064561041,
+        "endpoint_error": 4.32503614281508,
+        "draw_spread": 4.090808973312378,
+        "endpoint_coverage_downfield": 0.850909090909091,
+        "endpoint_coverage_lateral": 0.8490909090909092,
+        "role_energy": 0.7916910582638813,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.3339042408090767,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.269544705859477,
+        "all_role_geometry_energy": 0.9116524655709034,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 0.8375420479493485,
+          "endpoint_error": 3.5327111883395776,
+          "draw_spread": 4.159923992156982,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 2.5120757818222046,
+          "generated_abs_lateral": 2.138871865272522,
+          "geometry_energy": 1.1797071948320716
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 1.4318035575940058,
+          "endpoint_error": 4.852083756340444,
+          "draw_spread": 4.114187459945679,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 5.91138105392456,
+          "generated_abs_lateral": 2.7693029975891115,
+          "geometry_energy": 0.8036333718878231
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 1.6188421042500167,
+          "endpoint_error": 5.507401932837659,
+          "draw_spread": 4.175081853866577,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 5.4684352111816406,
+          "generated_abs_lateral": 2.4987395429611206,
+          "geometry_energy": 0.5732570108537209
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 1.9198076245663742,
+          "endpoint_error": 5.958011792748902,
+          "draw_spread": 4.096572675704956,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 5.027560186386109,
+          "generated_abs_lateral": 2.7770241355895995,
+          "geometry_energy": 0.6574520862734131
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 0.9993305444752706,
+          "endpoint_error": 3.8064192657688887,
+          "draw_spread": 4.160850839614868,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 2.3249653339385987,
+          "generated_abs_lateral": 2.2103125047683716,
+          "geometry_energy": 1.0563949113332294
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.1585077257505576,
+          "endpoint_error": 4.166639650331546,
+          "draw_spread": 3.917801523208618,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 3.1436657810211184,
+          "generated_abs_lateral": 2.4980332756042483,
+          "geometry_energy": 0.6773395165115791
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.4162685462338152,
+          "endpoint_error": 4.960374743225627,
+          "draw_spread": 4.285719709396362,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 3.1697591018676756,
+          "generated_abs_lateral": 2.2825032472610474,
+          "geometry_energy": 0.7690733843762173
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 0.9542656953378136,
+          "endpoint_error": 3.682379041135024,
+          "draw_spread": 4.099770746231079,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 3.4827871131896972,
+          "generated_abs_lateral": 2.1280367851257322,
+          "geometry_energy": 0.8955906510134778
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.6470394158363342,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.8643372225761413,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 1.5334870433807373,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.9410389542579651
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.12023345521059603,
+            "spread": 0.33325623059826726,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.37764126565059586,
+            "spread": 0.9111727048175612,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 0.7919538111927144,
+            "spread": 1.6505384308047522,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 1.3283353382296763,
+            "spread": 2.521727167975229,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 1.9419056074676138,
+            "spread": 3.5088207473511464,
+            "plays": 25
+          }
+        ],
+        "energy": 0.9120138955502393,
+        "spread": 1.7851030563093908,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 1.2604131308133535,
+          "endpoint_error": 4.260963899168583,
+          "draw_spread": 4.085023858330467,
+          "endpoint_coverage_downfield": 0.8512396694214874,
+          "endpoint_coverage_lateral": 0.8553719008264462,
+          "role_energy": 0.8199737492083244,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.244046634601135,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 4.967348419464212,
+          "all_role_geometry_energy": 0.9047087521274311,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 1.3187900818837381,
+          "endpoint_error": 4.465217123531633,
+          "draw_spread": 4.093258108411517,
+          "endpoint_coverage_downfield": 0.8311688311688312,
+          "endpoint_coverage_lateral": 0.8181818181818182,
+          "role_energy": 0.8703443787385431,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 2.297788061153349,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 3.1155327753212707,
+          "all_role_geometry_energy": 0.9502977227887264,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 1.2503823716989957,
+          "endpoint_error": 4.285540116400165,
+          "draw_spread": 4.0974507331848145,
+          "endpoint_coverage_downfield": 0.87012987012987,
+          "endpoint_coverage_lateral": 0.8701298701298701,
+          "role_energy": 0.6685935091622383,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.511225230220141,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.32700794359024,
+          "all_role_geometry_energy": 0.8839187580499657,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      }
+    },
+    "Earlier half-strength roles": {
+      "checkpoint_sha256": "ace8cad0b698177fbda26e008b4e24c9bd27e81407de56fa0ae0891bbeceaae6",
+      "overall": {
+        "path_energy": 1.2755291738353685,
+        "endpoint_error": 4.314567167533332,
+        "draw_spread": 4.047146940231324,
+        "endpoint_coverage_downfield": 0.8272727272727275,
+        "endpoint_coverage_lateral": 0.8400000000000002,
+        "role_energy": 0.7668877099152538,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.230254106018155,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.285007381699291,
+        "all_role_geometry_energy": 0.9241623080359708,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 0.7810558771308332,
+          "endpoint_error": 3.433104306377794,
+          "draw_spread": 4.155833749771118,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 2.6693730401992797,
+          "generated_abs_lateral": 2.1238898706436156,
+          "geometry_energy": 1.21897762708933
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 1.4296762183909069,
+          "endpoint_error": 4.818924152305382,
+          "draw_spread": 4.08230037689209,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 6.109299240112304,
+          "generated_abs_lateral": 2.7033145523071287,
+          "geometry_energy": 0.8081829645073438
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 1.6003235508491898,
+          "endpoint_error": 5.488638379841887,
+          "draw_spread": 4.189159736633301,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 5.430484037399292,
+          "generated_abs_lateral": 2.5051419162750244,
+          "geometry_energy": 0.5753324091643433
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 1.9102399718278644,
+          "endpoint_error": 5.991999618056464,
+          "draw_spread": 4.109398593902588,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 5.091642246246338,
+          "generated_abs_lateral": 2.728764452934265,
+          "geometry_energy": 0.6849504394334168
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 0.9627087244034297,
+          "endpoint_error": 3.7401754088255394,
+          "draw_spread": 4.156337823867798,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 2.4840818500518798,
+          "generated_abs_lateral": 2.1814427328109742,
+          "geometry_energy": 0.9683372173508822
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.172440926923312,
+          "endpoint_error": 4.209975749112426,
+          "draw_spread": 3.9514961528778074,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 3.2079077339172364,
+          "generated_abs_lateral": 2.5647223806381225,
+          "geometry_energy": 0.6965553062832746
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.4841898182991082,
+          "endpoint_error": 5.036094978728456,
+          "draw_spread": 4.242109060287476,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 3.534706501960754,
+          "generated_abs_lateral": 2.2401245975494386,
+          "geometry_energy": 0.8390886834695089
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 0.9271778704131368,
+          "endpoint_error": 3.600062832710172,
+          "draw_spread": 3.814880619049072,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 5.082042064666748,
+          "generated_abs_lateral": 2.1256116914749144,
+          "geometry_energy": 0.9120249180847029
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.8916559875011444,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.8392401576042176,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 1.4386420392990111,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.8464454853534699
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.11948154953888876,
+            "spread": 0.33401205186332816,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.3734107752832603,
+            "spread": 0.9127717464478546,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 0.7823016195690762,
+            "spread": 1.6507943603095205,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 1.3183448404481026,
+            "spread": 2.5152043803154753,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 1.9437418221259484,
+            "spread": 3.489077009289934,
+            "plays": 25
+          }
+        ],
+        "energy": 0.9074561213930553,
+        "spread": 1.7803719096452224,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 1.2623984469857974,
+          "endpoint_error": 4.237371133817874,
+          "draw_spread": 4.040924289009788,
+          "endpoint_coverage_downfield": 0.859504132231405,
+          "endpoint_coverage_lateral": 0.8429752066115701,
+          "role_energy": 0.7967164524228764,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.1381543573839257,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 4.961475593439749,
+          "all_role_geometry_energy": 0.9102863610728207,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 1.3416922390520967,
+          "endpoint_error": 4.51638199247284,
+          "draw_spread": 4.040341683796474,
+          "endpoint_coverage_downfield": 0.7532467532467534,
+          "endpoint_coverage_lateral": 0.8051948051948052,
+          "role_energy": 0.8421489907058346,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 2.1910555490338957,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 3.1558516304338937,
+          "all_role_geometry_energy": 0.9816010987422423,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 1.2300001079536809,
+          "endpoint_error": 4.234060395575259,
+          "draw_spread": 4.063730648585728,
+          "endpoint_coverage_downfield": 0.8506493506493508,
+          "endpoint_coverage_lateral": 0.8701298701298701,
+          "role_energy": 0.6447526908984085,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.4141808394276323,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.35114165737254,
+          "all_role_geometry_energy": 0.8885285768432211,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      }
+    },
+    "Constant velocity": {
+      "overall": {
+        "path_energy": 2.204440681697738,
+        "endpoint_error": 4.02465044643183,
+        "draw_spread": 0.0,
+        "endpoint_coverage_downfield": 0.0,
+        "endpoint_coverage_lateral": 0.0018181818181818182,
+        "role_energy": 2.7099140613547705,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.0298444283564616,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.428062543479714,
+        "all_role_geometry_energy": 2.126280289133878,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 1.626483756833443,
+          "endpoint_error": 2.887409375009162,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 0.8640000596642494,
+          "generated_abs_lateral": 0.5520000096410513,
+          "geometry_energy": 1.6810095185760199
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 3.249033259759946,
+          "endpoint_error": 6.462620727483088,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 1.064000019337982,
+          "generated_abs_lateral": 1.2600000235769484,
+          "geometry_energy": 2.9581568432341587
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 2.6987739439174914,
+          "endpoint_error": 5.501623699246043,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 0.7320000175386667,
+          "generated_abs_lateral": 1.1280000289281211,
+          "geometry_energy": 1.337864428208595
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 2.693154795018827,
+          "endpoint_error": 5.396207772379628,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 0.36000000685453415,
+          "generated_abs_lateral": 1.4759999881188077,
+          "geometry_energy": 1.3331265398153636
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 1.6040911132431759,
+          "endpoint_error": 2.9452475706201087,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 0.6048000149428845,
+          "generated_abs_lateral": 0.7536000119149686,
+          "geometry_energy": 2.1521785364252137
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.9120313301566079,
+          "endpoint_error": 3.8803343714604703,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 0.7406857096989239,
+          "generated_abs_lateral": 1.0304000217284237,
+          "geometry_energy": 2.498900530344824
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.9039519676097225,
+          "endpoint_error": 3.6974899074441145,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 0.6880000310096268,
+          "generated_abs_lateral": 0.6360000080635978,
+          "geometry_energy": 1.7224432341351779
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 2.012054079488712,
+          "endpoint_error": 3.6238779838458806,
+          "draw_spread": 0.0,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 1.1940000285394488,
+          "generated_abs_lateral": 0.7940000223202837,
+          "geometry_energy": 2.113314173792238
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.4080000097270716,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.4472727382612048,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 0.20509091537149451,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.5040000151842833
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.1788125198574683,
+            "spread": 0.0,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.6270765676411139,
+            "spread": 0.0,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 1.3724102859781109,
+            "spread": 0.0,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 2.316110172911731,
+            "spread": 0.0,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 3.3667181460389206,
+            "spread": 0.0,
+            "plays": 25
+          }
+        ],
+        "energy": 1.5722255384854689,
+        "spread": 0.0,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 2.2296837408428702,
+          "endpoint_error": 4.073437297470594,
+          "draw_spread": 0.0,
+          "endpoint_coverage_downfield": 0.0,
+          "endpoint_coverage_lateral": 0.0,
+          "role_energy": 2.7681395994164815,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.0116129078686007,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 5.205686052500191,
+          "all_role_geometry_energy": 2.1526232343053384,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 2.100783724105468,
+          "endpoint_error": 3.768630815543439,
+          "draw_spread": 0.0,
+          "endpoint_coverage_downfield": 0.0,
+          "endpoint_coverage_lateral": 0.0,
+          "role_energy": 2.5744609431115566,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 1.9486394076766789,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 3.0780616812375734,
+          "all_role_geometry_energy": 2.109813329968115,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 2.2684299749190866,
+          "endpoint_error": 4.204005025687876,
+          "draw_spread": 0.0,
+          "endpoint_coverage_downfield": 0.0,
+          "endpoint_coverage_lateral": 0.006493506493506494,
+          "role_energy": 2.7538699055010096,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.1396989812314535,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.556083605832535,
+          "all_role_geometry_energy": 2.101351191601631,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      }
+    },
+    "Velocity with fitted noise": {
+      "overall": {
+        "path_energy": 1.576505183908594,
+        "endpoint_error": 4.918469645096133,
+        "draw_spread": 4.091879138946533,
+        "endpoint_coverage_downfield": 0.6563636363636364,
+        "endpoint_coverage_lateral": 0.8454545454545455,
+        "role_energy": 1.2817857055666866,
+        "ol_dl_gap_observed_yards": 1.7893251731711646,
+        "ol_dl_gap_generated_yards": 2.479130082884423,
+        "wr_te_db_gap_observed_yards": 3.824063348076824,
+        "wr_te_db_gap_generated_yards": 4.860337327877484,
+        "all_role_geometry_energy": 1.2737076688874958,
+        "n_plays": 25,
+        "n_role_plays": 25,
+        "n_endpoint_plays": 25
+      },
+      "by_role": {
+        "QB": {
+          "n_plays": 25,
+          "path_energy": 1.151088832911511,
+          "endpoint_error": 4.121556582007826,
+          "draw_spread": 4.142646245956421,
+          "tracked_abs_downfield": 3.3223999962210655,
+          "tracked_abs_lateral": 0.6500000069538753,
+          "generated_abs_downfield": 1.973737678527832,
+          "generated_abs_lateral": 2.089587354660034,
+          "geometry_energy": 1.2920047031210995
+        },
+        "WR": {
+          "n_plays": 25,
+          "path_energy": 2.474417096456181,
+          "endpoint_error": 6.97214497808149,
+          "draw_spread": 4.074656524658203,
+          "tracked_abs_downfield": 6.338066673759991,
+          "tracked_abs_lateral": 3.5389333354102246,
+          "generated_abs_downfield": 2.0341276836395266,
+          "generated_abs_lateral": 2.6479600286483764,
+          "geometry_energy": 1.8317403054310786
+        },
+        "TE": {
+          "n_plays": 25,
+          "path_energy": 2.0045721521822015,
+          "endpoint_error": 6.175173894750158,
+          "draw_spread": 4.135161170959472,
+          "tracked_abs_downfield": 4.332200023345649,
+          "tracked_abs_lateral": 3.060199907422066,
+          "generated_abs_downfield": 1.8677654457092285,
+          "generated_abs_lateral": 2.520991406440735,
+          "geometry_energy": 0.8762501365264898
+        },
+        "RB": {
+          "n_plays": 25,
+          "path_energy": 1.9242438708735383,
+          "endpoint_error": 5.921565886857257,
+          "draw_spread": 4.057170190811157,
+          "tracked_abs_downfield": 2.8196000361349434,
+          "tracked_abs_lateral": 4.849399981896083,
+          "generated_abs_downfield": 1.736738419532776,
+          "generated_abs_lateral": 2.7114398670196533,
+          "geometry_energy": 0.7640151481070407
+        },
+        "OL": {
+          "n_plays": 25,
+          "path_energy": 1.1405454580465082,
+          "endpoint_error": 4.10379839857518,
+          "draw_spread": 4.140803508758545,
+          "tracked_abs_downfield": 2.6939199949614703,
+          "tracked_abs_lateral": 1.4111200052499775,
+          "generated_abs_downfield": 1.8411565351486205,
+          "generated_abs_lateral": 2.1348535871505736,
+          "geometry_energy": 1.3247156643233218
+        },
+        "DB": {
+          "n_plays": 25,
+          "path_energy": 1.3378396259987904,
+          "endpoint_error": 4.708693056373788,
+          "draw_spread": 4.034594221115112,
+          "tracked_abs_downfield": 3.0357114648479704,
+          "tracked_abs_lateral": 2.4874085371355923,
+          "generated_abs_downfield": 1.9070971250534057,
+          "generated_abs_lateral": 2.448881597518921,
+          "geometry_energy": 1.2918933490294189
+        },
+        "LB": {
+          "n_plays": 25,
+          "path_energy": 1.3612205118064886,
+          "endpoint_error": 4.733274331113722,
+          "draw_spread": 4.212316093444824,
+          "tracked_abs_downfield": 2.691966673456288,
+          "tracked_abs_lateral": 2.4583999913496277,
+          "generated_abs_downfield": 1.9407845544815063,
+          "generated_abs_lateral": 2.2688835191726686,
+          "geometry_energy": 0.85668513310195
+        },
+        "DL": {
+          "n_plays": 25,
+          "path_energy": 1.4223358655120213,
+          "endpoint_error": 4.541041348542849,
+          "draw_spread": 4.074077873229981,
+          "tracked_abs_downfield": 4.159633342649613,
+          "tracked_abs_lateral": 1.4471000006629362,
+          "generated_abs_downfield": 2.013214659690857,
+          "generated_abs_lateral": 2.131836438179016,
+          "geometry_energy": 1.3119531910698399
+        },
+        "NA": {
+          "n_plays": 0
+        }
+      },
+      "team_motion": {
+        "n_plays": 25,
+        "defense_tracked_center_abs_downfield": 0.693963606373555,
+        "defense_generated_center_abs_downfield": 0.6324112117290497,
+        "defense_tracked_center_abs_lateral": 0.9193454530654533,
+        "defense_generated_center_abs_lateral": 0.7720734143257141,
+        "offense_tracked_center_abs_downfield": 0.8109091093594378,
+        "offense_generated_center_abs_downfield": 0.5721861255168915,
+        "offense_tracked_center_abs_lateral": 1.0365818414272683,
+        "offense_generated_center_abs_lateral": 0.7835675430297852
+      },
+      "checkpoints": {
+        "count": 5,
+        "per_frame": [
+          {
+            "step": 10,
+            "energy": 0.13021027583381067,
+            "spread": 0.3343044856022951,
+            "plays": 25
+          },
+          {
+            "step": 20,
+            "energy": 0.4438798261412736,
+            "spread": 0.9135584309138047,
+            "plays": 25
+          },
+          {
+            "step": 30,
+            "energy": 0.9724266550964319,
+            "spread": 1.6538845273969642,
+            "plays": 25
+          },
+          {
+            "step": 40,
+            "energy": 1.6526134484261976,
+            "spread": 2.525335058952022,
+            "plays": 25
+          },
+          {
+            "step": 50,
+            "energy": 2.41324181842195,
+            "spread": 3.5109308619218127,
+            "plays": 25
+          }
+        ],
+        "energy": 1.1224744047839328,
+        "spread": 1.7876026729573795,
+        "plays": 25,
+        "energy_pairs": "distinct",
+        "units": "yards"
+      },
+      "by_game": {
+        "2018_17_NYJ_NE": {
+          "path_energy": 1.6239791653980378,
+          "endpoint_error": 4.977986493050171,
+          "draw_spread": 4.0869408737529405,
+          "endpoint_coverage_downfield": 0.6446280991735537,
+          "endpoint_coverage_lateral": 0.8388429752066116,
+          "role_energy": 1.36547449987262,
+          "ol_dl_gap_observed_yards": 1.5917054884556876,
+          "ol_dl_gap_generated_yards": 2.3962249856671356,
+          "wr_te_db_gap_observed_yards": 4.42733969029278,
+          "wr_te_db_gap_generated_yards": 5.64281449647619,
+          "all_role_geometry_energy": 1.325057751911662,
+          "n_plays": 11,
+          "n_role_plays": 11,
+          "n_endpoint_plays": 11
+        },
+        "2018_19_LAC_NE": {
+          "path_energy": 1.4789272251772718,
+          "endpoint_error": 4.729186429158763,
+          "draw_spread": 4.087798084531512,
+          "endpoint_coverage_downfield": 0.6883116883116883,
+          "endpoint_coverage_lateral": 0.8441558441558443,
+          "role_energy": 1.2264893966738908,
+          "ol_dl_gap_observed_yards": 1.788634317683001,
+          "ol_dl_gap_generated_yards": 2.4462885859909584,
+          "wr_te_db_gap_observed_yards": 2.6722405838250602,
+          "wr_te_db_gap_generated_yards": 3.6016904663721685,
+          "all_role_geometry_energy": 1.2140951790923853,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        },
+        "2018_20_NE_KC": {
+          "path_energy": 1.599481171727933,
+          "endpoint_error": 5.014226385677158,
+          "draw_spread": 4.103720324380057,
+          "endpoint_coverage_downfield": 0.6428571428571429,
+          "endpoint_coverage_lateral": 0.8571428571428573,
+          "role_energy": 1.2055710519787302,
+          "ol_dl_gap_observed_yards": 2.1005612474979354,
+          "ol_dl_gap_generated_yards": 2.642251018262197,
+          "wr_te_db_gap_observed_yards": 4.0278804317035135,
+          "wr_te_db_gap_generated_yards": 4.889377210156257,
+          "all_role_geometry_energy": 1.2526271710732026,
+          "n_plays": 7,
+          "n_role_plays": 7,
+          "n_endpoint_plays": 7
+        }
+      },
+      "training_scale_source_sha256": "2c4d697a16357d2f0b84f35eda9fd6b0716755c74175b83cfb4659d91be62dc6"
+    }
+  },
+  "paired_differences": {
+    "Tuned all-role IRL minus Tuned yardage": {
+      "path_energy": {
+        "mean": 0.013240583029345157,
+        "n_paired": 25,
+        "plays_lower": 9,
+        "plays_higher": 16,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.01290626996610818,
+          "2018_19_LAC_NE": 0.026382740194116065,
+          "2018_20_NE_KC": 0.04118633771457235
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.0716134987272838,
+        "n_paired": 25,
+        "plays_lower": 5,
+        "plays_higher": 20,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.08042258119298709,
+          "2018_19_LAC_NE": 0.0646233138403618,
+          "2018_20_NE_KC": 0.06476083973952922
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.0269326740666129,
+        "n_paired": 25,
+        "plays_lower": 15,
+        "plays_higher": 10,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.07131729097370831,
+          "2018_19_LAC_NE": 0.0047053147798084005,
+          "2018_20_NE_KC": 0.011176592226687163
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.028880149846411803,
+        "n_paired": 25,
+        "plays_lower": 6,
+        "plays_higher": 19,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.033001522905005604,
+          "2018_19_LAC_NE": 0.03538773011793349,
+          "2018_20_NE_KC": 0.015896126197099854
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Yardage at IRL settings minus Tuned yardage": {
+      "path_energy": {
+        "mean": 0.0002933202867083207,
+        "n_paired": 25,
+        "plays_lower": 11,
+        "plays_higher": 14,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.003366658322042859,
+          "2018_19_LAC_NE": -0.007765139570057026,
+          "2018_20_NE_KC": 0.014103175100082663
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.01444683001817018,
+        "n_paired": 25,
+        "plays_lower": 11,
+        "plays_higher": 14,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.020248413621583975,
+          "2018_19_LAC_NE": -0.005265582381464636,
+          "2018_20_NE_KC": 0.025042468183869033
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.04694122295109468,
+        "n_paired": 25,
+        "plays_lower": 18,
+        "plays_higher": 7,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.056606047580020386,
+          "2018_19_LAC_NE": -0.07142044016474701,
+          "2018_20_NE_KC": -0.00727442417770195
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.007310670880761938,
+        "n_paired": 25,
+        "plays_lower": 10,
+        "plays_higher": 15,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.015595480100133978,
+          "2018_19_LAC_NE": 0.00690402506257491,
+          "2018_20_NE_KC": -0.0053016692172070945
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Yardage at IRL settings minus Tuned all-role IRL": {
+      "path_energy": {
+        "mean": -0.012947262742636835,
+        "n_paired": 25,
+        "plays_lower": 14,
+        "plays_higher": 11,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.00953961164406532,
+          "2018_19_LAC_NE": -0.03414787976417309,
+          "2018_20_NE_KC": -0.027083162614489682
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -0.057166668709113626,
+        "n_paired": 25,
+        "plays_lower": 22,
+        "plays_higher": 3,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.06017416757140312,
+          "2018_19_LAC_NE": -0.06988889622182644,
+          "2018_20_NE_KC": -0.03971837155566018
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.020008548884481777,
+        "n_paired": 25,
+        "plays_lower": 15,
+        "plays_higher": 10,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.01471124339368793,
+          "2018_19_LAC_NE": -0.07612575494455541,
+          "2018_20_NE_KC": -0.018451016404389113
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": -0.021569478965649865,
+        "n_paired": 25,
+        "plays_lower": 17,
+        "plays_higher": 8,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.017406042804871628,
+          "2018_19_LAC_NE": -0.028483705055358577,
+          "2018_20_NE_KC": -0.02119779541430695
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "IRL at yardage settings minus Tuned yardage": {
+      "path_energy": {
+        "mean": 0.020890702499574906,
+        "n_paired": 25,
+        "plays_lower": 10,
+        "plays_higher": 15,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.016350609249848557,
+          "2018_19_LAC_NE": 0.018378442738914584,
+          "2018_20_NE_KC": 0.03053739450980521
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.1281339564870804,
+        "n_paired": 25,
+        "plays_lower": 2,
+        "plays_higher": 23,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.1405936756188061,
+          "2018_19_LAC_NE": 0.12384638223416869,
+          "2018_20_NE_KC": 0.11284197210442319
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.03227798728999549,
+        "n_paired": 25,
+        "plays_lower": 10,
+        "plays_higher": 15,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.01789825581350661,
+          "2018_19_LAC_NE": 0.014528595706838399,
+          "2018_20_NE_KC": 0.07262409976477795
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.0704998473298171,
+        "n_paired": 25,
+        "plays_lower": 5,
+        "plays_higher": 20,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.07801742552616767,
+          "2018_19_LAC_NE": 0.06435459937272735,
+          "2018_20_NE_KC": 0.06483175812121308
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "IRL at yardage settings minus Tuned all-role IRL": {
+      "path_energy": {
+        "mean": 0.0076501194702297505,
+        "n_paired": 25,
+        "plays_lower": 13,
+        "plays_higher": 12,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.029256879215956735,
+          "2018_19_LAC_NE": -0.008004297455201481,
+          "2018_20_NE_KC": -0.010648943204767138
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.0565204577597966,
+        "n_paired": 25,
+        "plays_lower": 8,
+        "plays_higher": 17,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.060171094425818986,
+          "2018_19_LAC_NE": 0.0592230683938069,
+          "2018_20_NE_KC": 0.04808113236489398
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.059210661356608386,
+        "n_paired": 25,
+        "plays_lower": 12,
+        "plays_higher": 13,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.08921554678721492,
+          "2018_19_LAC_NE": 0.009823280927029998,
+          "2018_20_NE_KC": 0.06144750753809079
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.04161969748340529,
+        "n_paired": 25,
+        "plays_lower": 9,
+        "plays_higher": 16,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.04501590262116206,
+          "2018_19_LAC_NE": 0.02896686925479386,
+          "2018_20_NE_KC": 0.048935631924113224
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "IRL at yardage settings minus Yardage at IRL settings": {
+      "path_energy": {
+        "mean": 0.020597382212866586,
+        "n_paired": 25,
+        "plays_lower": 9,
+        "plays_higher": 16,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.019717267571891416,
+          "2018_19_LAC_NE": 0.026143582308971607,
+          "2018_20_NE_KC": 0.016434219409722544
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.11368712646891023,
+        "n_paired": 25,
+        "plays_lower": 4,
+        "plays_higher": 21,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.1203452619972221,
+          "2018_19_LAC_NE": 0.12911196461563332,
+          "2018_20_NE_KC": 0.08779950392055416
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.07921921024109016,
+        "n_paired": 25,
+        "plays_lower": 4,
+        "plays_higher": 21,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.074504303393527,
+          "2018_19_LAC_NE": 0.08594903587158541,
+          "2018_20_NE_KC": 0.0798985239424799
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.06318917644905517,
+        "n_paired": 25,
+        "plays_lower": 7,
+        "plays_higher": 18,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.062421945426033694,
+          "2018_19_LAC_NE": 0.057450574310152436,
+          "2018_20_NE_KC": 0.07013342733842018
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier yardage minus Tuned yardage": {
+      "path_energy": {
+        "mean": 0.05266317899956187,
+        "n_paired": 25,
+        "plays_lower": 4,
+        "plays_higher": 21,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.030506772458337054,
+          "2018_19_LAC_NE": 0.045562064493263374,
+          "2018_20_NE_KC": 0.09458150378492793
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.031014480709901586,
+        "n_paired": 25,
+        "plays_lower": 6,
+        "plays_higher": 19,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.02790882063048379,
+          "2018_19_LAC_NE": 0.02805830018724696,
+          "2018_20_NE_KC": 0.03885098421449846
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.12879784058359547,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.08832492575522419,
+          "2018_19_LAC_NE": 0.12191495542293383,
+          "2018_20_NE_KC": 0.19928102047455484
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.03986722801088363,
+        "n_paired": 25,
+        "plays_lower": 6,
+        "plays_higher": 19,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.042720945375463275,
+          "2018_19_LAC_NE": 0.029878757715402066,
+          "2018_20_NE_KC": 0.045371285304882915
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier yardage minus Tuned all-role IRL": {
+      "path_energy": {
+        "mean": 0.03942259597021671,
+        "n_paired": 25,
+        "plays_lower": 7,
+        "plays_higher": 18,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.043413042424445235,
+          "2018_19_LAC_NE": 0.01917932429914731,
+          "2018_20_NE_KC": 0.05339516607035558
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -0.04059901801738222,
+        "n_paired": 25,
+        "plays_lower": 16,
+        "plays_higher": 9,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.0525137605625033,
+          "2018_19_LAC_NE": -0.03656501365311483,
+          "2018_20_NE_KC": -0.025909855525030754
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.15573051465020837,
+        "n_paired": 25,
+        "plays_lower": 4,
+        "plays_higher": 21,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.1596422167289325,
+          "2018_19_LAC_NE": 0.11720964064312543,
+          "2018_20_NE_KC": 0.1881044282478677
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.010987078164471833,
+        "n_paired": 25,
+        "plays_lower": 11,
+        "plays_higher": 14,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.009719422470457671,
+          "2018_19_LAC_NE": -0.005508972402531421,
+          "2018_20_NE_KC": 0.029475159107783058
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier yardage minus Yardage at IRL settings": {
+      "path_energy": {
+        "mean": 0.052369858712853545,
+        "n_paired": 25,
+        "plays_lower": 8,
+        "plays_higher": 17,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.033873430780379916,
+          "2018_19_LAC_NE": 0.0533272040633204,
+          "2018_20_NE_KC": 0.08047832868484527
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.016567650691731405,
+        "n_paired": 25,
+        "plays_lower": 9,
+        "plays_higher": 16,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.007660407008899816,
+          "2018_19_LAC_NE": 0.0333238825687116,
+          "2018_20_NE_KC": 0.013808516030629428
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.17573906353469013,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.14493097333524457,
+          "2018_19_LAC_NE": 0.19333539558768084,
+          "2018_20_NE_KC": 0.2065554446522568
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.0325565571301217,
+        "n_paired": 25,
+        "plays_lower": 10,
+        "plays_higher": 15,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.0271254652753293,
+          "2018_19_LAC_NE": 0.022974732652827155,
+          "2018_20_NE_KC": 0.05067295452209001
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier yardage minus IRL at yardage settings": {
+      "path_energy": {
+        "mean": 0.03177247649998696,
+        "n_paired": 25,
+        "plays_lower": 6,
+        "plays_higher": 19,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.014156163208488498,
+          "2018_19_LAC_NE": 0.02718362175434879,
+          "2018_20_NE_KC": 0.06404410927512272
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -0.09711947577717883,
+        "n_paired": 25,
+        "plays_lower": 21,
+        "plays_higher": 4,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.11268485498832229,
+          "2018_19_LAC_NE": -0.09578808204692173,
+          "2018_20_NE_KC": -0.07399098788992474
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.09651985329359998,
+        "n_paired": 25,
+        "plays_lower": 5,
+        "plays_higher": 20,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.07042666994171758,
+          "2018_19_LAC_NE": 0.10738635971609543,
+          "2018_20_NE_KC": 0.1266569207097769
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": -0.03063261931893346,
+        "n_paired": 25,
+        "plays_lower": 16,
+        "plays_higher": 9,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.03529648015070439,
+          "2018_19_LAC_NE": -0.03447584165732528,
+          "2018_20_NE_KC": -0.01946047281633017
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier half-strength roles minus Tuned yardage": {
+      "path_energy": {
+        "mean": 0.05424228827388942,
+        "n_paired": 25,
+        "plays_lower": 5,
+        "plays_higher": 20,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.03249208863078102,
+          "2018_19_LAC_NE": 0.06846422166162187,
+          "2018_20_NE_KC": 0.07419924003961301
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.00621113236127373,
+        "n_paired": 25,
+        "plays_lower": 11,
+        "plays_higher": 14,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.004651523845035765,
+          "2018_19_LAC_NE": -0.00013708784546156188,
+          "2018_20_NE_KC": 0.015010165950668683
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.11832886530184768,
+        "n_paired": 25,
+        "plays_lower": 5,
+        "plays_higher": 20,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.06473216040451488,
+          "2018_19_LAC_NE": 0.17307982436414118,
+          "2018_20_NE_KC": 0.14780129964964855
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.05237707047595103,
+        "n_paired": 25,
+        "plays_lower": 9,
+        "plays_higher": 16,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.0482985543208529,
+          "2018_19_LAC_NE": 0.061182133668918004,
+          "2018_20_NE_KC": 0.04998110409813829
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier half-strength roles minus Tuned all-role IRL": {
+      "path_energy": {
+        "mean": 0.04100170524454426,
+        "n_paired": 25,
+        "plays_lower": 7,
+        "plays_higher": 18,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.045398358596889204,
+          "2018_19_LAC_NE": 0.0420814814675058,
+          "2018_20_NE_KC": 0.033012902325040665
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -0.06540236636601009,
+        "n_paired": 25,
+        "plays_lower": 18,
+        "plays_higher": 7,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.07577105734795132,
+          "2018_19_LAC_NE": -0.06476040168582335,
+          "2018_20_NE_KC": -0.049750673788860535
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.14526153936846056,
+        "n_paired": 25,
+        "plays_lower": 5,
+        "plays_higher": 20,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.1360494513782232,
+          "2018_19_LAC_NE": 0.16837450958433278,
+          "2018_20_NE_KC": 0.1366247074229614
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.023496920629539234,
+        "n_paired": 25,
+        "plays_lower": 10,
+        "plays_higher": 15,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.015297031415847291,
+          "2018_19_LAC_NE": 0.02579440355098452,
+          "2018_20_NE_KC": 0.034084977901038434
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier half-strength roles minus Yardage at IRL settings": {
+      "path_energy": {
+        "mean": 0.053948967987181094,
+        "n_paired": 25,
+        "plays_lower": 6,
+        "plays_higher": 19,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.03585874695282388,
+          "2018_19_LAC_NE": 0.0762293612316789,
+          "2018_20_NE_KC": 0.06009606493953035
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -0.00823569765689645,
+        "n_paired": 25,
+        "plays_lower": 14,
+        "plays_higher": 11,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.015596889776548212,
+          "2018_19_LAC_NE": 0.005128494536003074,
+          "2018_20_NE_KC": -0.01003230223320035
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.16527008825294234,
+        "n_paired": 25,
+        "plays_lower": 5,
+        "plays_higher": 20,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.12133820798453526,
+          "2018_19_LAC_NE": 0.2445002645288882,
+          "2018_20_NE_KC": 0.15507572382735052
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.045066399595189106,
+        "n_paired": 25,
+        "plays_lower": 8,
+        "plays_higher": 17,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.03270307422071892,
+          "2018_19_LAC_NE": 0.05427810860634309,
+          "2018_20_NE_KC": 0.05528277331534538
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier half-strength roles minus IRL at yardage settings": {
+      "path_energy": {
+        "mean": 0.03335158577431451,
+        "n_paired": 25,
+        "plays_lower": 8,
+        "plays_higher": 17,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.016141479380932466,
+          "2018_19_LAC_NE": 0.05008577892270728,
+          "2018_20_NE_KC": 0.0436618455298078
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -0.12192282412580667,
+        "n_paired": 25,
+        "plays_lower": 18,
+        "plays_higher": 7,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.13594215177377034,
+          "2018_19_LAC_NE": -0.12398347007963026,
+          "2018_20_NE_KC": -0.09783180615375452
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.08605087801185218,
+        "n_paired": 25,
+        "plays_lower": 7,
+        "plays_higher": 18,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.046833904591008266,
+          "2018_19_LAC_NE": 0.15855122865730278,
+          "2018_20_NE_KC": 0.07517719988487061
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": -0.018122776853866054,
+        "n_paired": 25,
+        "plays_lower": 15,
+        "plays_higher": 10,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.02971887120531477,
+          "2018_19_LAC_NE": -0.0031724657038093413,
+          "2018_20_NE_KC": -0.014850654023074792
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Earlier half-strength roles minus Earlier yardage": {
+      "path_energy": {
+        "mean": 0.001579109274327548,
+        "n_paired": 25,
+        "plays_lower": 12,
+        "plays_higher": 13,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.001985316172443968,
+          "2018_19_LAC_NE": 0.022902157168358497,
+          "2018_20_NE_KC": -0.020382263745314915
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -0.024803348348627855,
+        "n_paired": 25,
+        "plays_lower": 16,
+        "plays_higher": 9,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.023257296785448026,
+          "2018_19_LAC_NE": -0.02819538803270852,
+          "2018_20_NE_KC": -0.023840818263829777
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.010468975281747799,
+        "n_paired": 25,
+        "plays_lower": 13,
+        "plays_higher": 12,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.02359276535070931,
+          "2018_19_LAC_NE": 0.05116486894120736,
+          "2018_20_NE_KC": -0.051479720824906296
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.012509842465067401,
+        "n_paired": 25,
+        "plays_lower": 12,
+        "plays_higher": 13,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.005577608945389622,
+          "2018_19_LAC_NE": 0.03130337595351594,
+          "2018_20_NE_KC": 0.004609818793255378
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Constant velocity minus Tuned yardage": {
+      "path_energy": {
+        "mean": 0.9831537961362591,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.9997773824878539,
+          "2018_19_LAC_NE": 0.8275557067149931,
+          "2018_20_NE_KC": 1.112629107005019
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 1.9492374838007906,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.9760746708386412,
+          "2018_19_LAC_NE": 1.732174864560261,
+          "2018_20_NE_KC": 2.12412738055327
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.17158785579965483,
+        "n_paired": 25,
+        "plays_lower": 13,
+        "plays_higher": 12,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.09920167594276409,
+          "2018_19_LAC_NE": -0.5746713525652611,
+          "2018_20_NE_KC": 0.11774592976226618
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 1.2544950515738582,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.290635427553371,
+          "2018_19_LAC_NE": 1.1893943648947907,
+          "2018_20_NE_KC": 1.2628037188565489
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Constant velocity minus Tuned all-role IRL": {
+      "path_energy": {
+        "mean": 0.9699132131069139,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.0126836524539617,
+          "2018_19_LAC_NE": 0.8011729665208769,
+          "2018_20_NE_KC": 1.071442769290447
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 1.877623985073507,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.895652089645654,
+          "2018_19_LAC_NE": 1.6675515507198992,
+          "2018_20_NE_KC": 2.0593665408137403
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.14465518173304193,
+        "n_paired": 25,
+        "plays_lower": 12,
+        "plays_higher": 13,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.027884384969055785,
+          "2018_19_LAC_NE": -0.5793766673450697,
+          "2018_20_NE_KC": 0.10656933753557903
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 1.2256149017274465,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.257633904648365,
+          "2018_19_LAC_NE": 1.1540066347768574,
+          "2018_20_NE_KC": 1.2469075926594488
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Constant velocity minus Yardage at IRL settings": {
+      "path_energy": {
+        "mean": 0.9828604758495507,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.0031440408098966,
+          "2018_19_LAC_NE": 0.8353208462850501,
+          "2018_20_NE_KC": 1.0985259319049363
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 1.9347906537826205,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.9558262572170575,
+          "2018_19_LAC_NE": 1.7374404469417255,
+          "2018_20_NE_KC": 2.0990849123694004
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.12464663284856015,
+        "n_paired": 25,
+        "plays_lower": 13,
+        "plays_higher": 12,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.042595628362743714,
+          "2018_19_LAC_NE": -0.5032509124005141,
+          "2018_20_NE_KC": 0.12502035393996813
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 1.2471843806930962,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.2750399474532366,
+          "2018_19_LAC_NE": 1.1824903398322157,
+          "2018_20_NE_KC": 1.268105388073756
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Constant velocity minus IRL at yardage settings": {
+      "path_energy": {
+        "mean": 0.9622630936366842,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.9834267732380052,
+          "2018_19_LAC_NE": 0.8091772639760784,
+          "2018_20_NE_KC": 1.0820917124952136
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 1.8211035273137102,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.8354809952198352,
+          "2018_19_LAC_NE": 1.6083284823260922,
+          "2018_20_NE_KC": 2.0112854084488467
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.20386584308965033,
+        "n_paired": 25,
+        "plays_lower": 15,
+        "plays_higher": 10,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.1170999317562707,
+          "2018_19_LAC_NE": -0.5891999482720996,
+          "2018_20_NE_KC": 0.045121829997488226
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 1.1839952042440411,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.2126180020272033,
+          "2018_19_LAC_NE": 1.1250397655220634,
+          "2018_20_NE_KC": 1.1979719607353356
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Constant velocity minus Earlier yardage": {
+      "path_energy": {
+        "mean": 0.9304906171366971,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.9692706100295165,
+          "2018_19_LAC_NE": 0.7819936422217296,
+          "2018_20_NE_KC": 1.0180476032200911
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 1.9182230030908896,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.9481658502081574,
+          "2018_19_LAC_NE": 1.7041165643730136,
+          "2018_20_NE_KC": 2.085276396338771
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.3003856963832503,
+        "n_paired": 25,
+        "plays_lower": 16,
+        "plays_higher": 9,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.1875266016979883,
+          "2018_19_LAC_NE": -0.6965863079881951,
+          "2018_20_NE_KC": -0.08153509071228868
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 1.2146278235629746,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.2479144821779076,
+          "2018_19_LAC_NE": 1.1595156071793886,
+          "2018_20_NE_KC": 1.217432433551666
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Constant velocity minus Earlier half-strength roles": {
+      "path_energy": {
+        "mean": 0.9289115078623695,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.9672852938570727,
+          "2018_19_LAC_NE": 0.7590914850533711,
+          "2018_20_NE_KC": 1.0384298669654062
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 1.943026351439517,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.9714231469936054,
+          "2018_19_LAC_NE": 1.7323119524057222,
+          "2018_20_NE_KC": 2.109117214602601
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": -0.28991672110150246,
+        "n_paired": 25,
+        "plays_lower": 16,
+        "plays_higher": 9,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.16393383634727898,
+          "2018_19_LAC_NE": -0.7477511769294025,
+          "2018_20_NE_KC": -0.03005536988738238
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 1.202117981097907,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 1.2423368732325177,
+          "2018_19_LAC_NE": 1.1282122312258729,
+          "2018_20_NE_KC": 1.2128226147584105
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Velocity with fitted noise minus Tuned yardage": {
+      "path_energy": {
+        "mean": 0.3552182983471149,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.3940728070430212,
+          "2018_19_LAC_NE": 0.20569920778679737,
+          "2018_20_NE_KC": 0.44368030381386536
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.5211091280127068,
+        "n_paired": 25,
+        "plays_lower": 1,
+        "plays_higher": 24,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.5734095712947794,
+          "2018_19_LAC_NE": 0.38420331812259473,
+          "2018_20_NE_KC": 0.5758285270309905
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.7222313428646485,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.805347519636813,
+          "2018_19_LAC_NE": 0.3858842610500624,
+          "2018_20_NE_KC": 0.9279672897515477
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.4019224313274763,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.46306994515969446,
+          "2018_19_LAC_NE": 0.29367621401906124,
+          "2018_20_NE_KC": 0.41407969832811997
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Velocity with fitted noise minus Tuned all-role IRL": {
+      "path_energy": {
+        "mean": 0.3419777153177697,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.40697907700912933,
+          "2018_19_LAC_NE": 0.1793164675926813,
+          "2018_20_NE_KC": 0.40249396609929305
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.44949562928542297,
+        "n_paired": 25,
+        "plays_lower": 1,
+        "plays_higher": 24,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.49298699010179237,
+          "2018_19_LAC_NE": 0.31958000428223293,
+          "2018_20_NE_KC": 0.5110676872914613
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.7491640169312614,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.8766648106105212,
+          "2018_19_LAC_NE": 0.381178946270254,
+          "2018_20_NE_KC": 0.9167906975248606
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.37304228148106455,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.4300684222546888,
+          "2018_19_LAC_NE": 0.25828848390112774,
+          "2018_20_NE_KC": 0.39818357213102
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Velocity with fitted noise minus Yardage at IRL settings": {
+      "path_energy": {
+        "mean": 0.3549249780604066,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.39743946536506397,
+          "2018_19_LAC_NE": 0.2134643473568544,
+          "2018_20_NE_KC": 0.42957712871378273
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.5066622979945365,
+        "n_paired": 25,
+        "plays_lower": 1,
+        "plays_higher": 24,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.5531611576731954,
+          "2018_19_LAC_NE": 0.3894689005040594,
+          "2018_20_NE_KC": 0.5507860588471214
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.7691725658157431,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.8619535672168332,
+          "2018_19_LAC_NE": 0.45730470121480943,
+          "2018_20_NE_KC": 0.9352417139292497
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.3946117604467143,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.4474744650595604,
+          "2018_19_LAC_NE": 0.2867721889564864,
+          "2018_20_NE_KC": 0.41938136754532707
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Velocity with fitted noise minus IRL at yardage settings": {
+      "path_energy": {
+        "mean": 0.33432759584753996,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.37772219779317256,
+          "2018_19_LAC_NE": 0.18732076504788278,
+          "2018_20_NE_KC": 0.41314290930406017
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.3929751715256264,
+        "n_paired": 25,
+        "plays_lower": 2,
+        "plays_higher": 23,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.4328158956759733,
+          "2018_19_LAC_NE": 0.26035693588842607,
+          "2018_20_NE_KC": 0.46298655492656726
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.6899533555746531,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.7874492638233064,
+          "2018_19_LAC_NE": 0.371355665343224,
+          "2018_20_NE_KC": 0.8553431899867698
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.3314225839976592,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.38505251963352677,
+          "2018_19_LAC_NE": 0.2293216146463339,
+          "2018_20_NE_KC": 0.3492479402069069
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Velocity with fitted noise minus Earlier yardage": {
+      "path_energy": {
+        "mean": 0.30255511934755297,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.3635660345846841,
+          "2018_19_LAC_NE": 0.16013714329353398,
+          "2018_20_NE_KC": 0.34909880002893745
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.4900946473028053,
+        "n_paired": 25,
+        "plays_lower": 2,
+        "plays_higher": 23,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.5455007506642957,
+          "2018_19_LAC_NE": 0.35614501793534775,
+          "2018_20_NE_KC": 0.5369775428164919
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.593433502281053,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.7170225938815888,
+          "2018_19_LAC_NE": 0.26396930562712856,
+          "2018_20_NE_KC": 0.7286862692769928
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.3620552033165926,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.4203489997842311,
+          "2018_19_LAC_NE": 0.2637974563036592,
+          "2018_20_NE_KC": 0.36870841302323704
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Velocity with fitted noise minus Earlier half-strength roles": {
+      "path_energy": {
+        "mean": 0.30097601007322544,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.36158071841224015,
+          "2018_19_LAC_NE": 0.1372349861251755,
+          "2018_20_NE_KC": 0.3694810637742524
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": 0.5148979956514331,
+        "n_paired": 25,
+        "plays_lower": 2,
+        "plays_higher": 23,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.5687580474497437,
+          "2018_19_LAC_NE": 0.3843404059680563,
+          "2018_20_NE_KC": 0.5608183610803218
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.6039024775628008,
+        "n_paired": 25,
+        "plays_lower": 4,
+        "plays_higher": 21,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.740615359232298,
+          "2018_19_LAC_NE": 0.21280443668592122,
+          "2018_20_NE_KC": 0.7801659901018991
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": 0.34954536085152527,
+        "n_paired": 25,
+        "plays_lower": 3,
+        "plays_higher": 22,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.4147713908388415,
+          "2018_19_LAC_NE": 0.23249408035014324,
+          "2018_20_NE_KC": 0.36409859422998164
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    },
+    "Velocity with fitted noise minus Constant velocity": {
+      "path_energy": {
+        "mean": -0.6279354977891441,
+        "n_paired": 25,
+        "plays_lower": 25,
+        "plays_higher": 0,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.6057045754448326,
+          "2018_19_LAC_NE": -0.6218564989281956,
+          "2018_20_NE_KC": -0.6689488031911538
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "role_energy": {
+        "mean": -1.4281283557880837,
+        "n_paired": 25,
+        "plays_lower": 25,
+        "plays_higher": 0,
+        "by_game": {
+          "2018_17_NYJ_NE": -1.4026650995438619,
+          "2018_19_LAC_NE": -1.347971546437666,
+          "2018_20_NE_KC": -1.5482988535222793
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "endpoint_error": {
+        "mean": 0.8938191986643034,
+        "n_paired": 25,
+        "plays_lower": 0,
+        "plays_higher": 25,
+        "by_game": {
+          "2018_17_NYJ_NE": 0.9045491955795771,
+          "2018_19_LAC_NE": 0.9605556136153236,
+          "2018_20_NE_KC": 0.8102213599892814
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      },
+      "all_role_geometry_energy": {
+        "mean": -0.8525726202463819,
+        "n_paired": 25,
+        "plays_lower": 25,
+        "plays_higher": 0,
+        "by_game": {
+          "2018_17_NYJ_NE": -0.8275654823936762,
+          "2018_19_LAC_NE": -0.8957181508757295,
+          "2018_20_NE_KC": -0.8487240205284289
+        },
+        "n_paired_by_game": {
+          "2018_17_NYJ_NE": 11,
+          "2018_19_LAC_NE": 7,
+          "2018_20_NE_KC": 7
+        }
+      }
+    }
+  }
+}

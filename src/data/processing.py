@@ -21,7 +21,7 @@ from data.columns import (
 from data.constants import (
     col_fillnas, col_types,
     fstv, game_time, km_alpha_decay, km_num_clusters, lstv,
-    max_dx, max_dy,
+    tracking_max_dx, tracking_max_dy,
     num_drives, num_games,
     play_catgs, train_index, test_index, x_field_max,
     xgb_max_depth, xgb_num_estimators, xgb_learning_rate,
@@ -390,8 +390,8 @@ def get_data(
     )["frame_time"].diff(periods=+1)
     invalid_plays_4 = track.loc[
         (track.frame_step <= 1.5 * frame_dt) & (
-            ((track.player_dx > +max_dx) | (track.player_dx < -max_dx)) |
-            ((track.player_dy > +max_dy) | (track.player_dy < -max_dy))
+            ((track.player_dx > +tracking_max_dx) | (track.player_dx < -tracking_max_dx)) |
+            ((track.player_dy > +tracking_max_dy) | (track.player_dy < -tracking_max_dy))
         ),
     "play_uuid"].unique()
     track = track.loc[~track.play_uuid.isin(invalid_plays_4),].copy()
@@ -541,10 +541,10 @@ def get_data(
     invalid_plays_6 = track_new.loc[(
         track_new[[
             f"player_dx-{n:02d}" for n in range(1, all_players + 1)
-        ]].abs().gt(max_dx).any(axis=1) |
+        ]].abs().gt(tracking_max_dx).any(axis=1) |
         track_new[[
             f"player_dy-{n:02d}" for n in range(1, all_players + 1)
-        ]].abs().gt(max_dy).any(axis=1)
+        ]].abs().gt(tracking_max_dy).any(axis=1)
     ), "play_uuid"].unique()
     track_new = track_new.loc[~track_new.play_uuid.isin(invalid_plays_6),]
     track_new = track_new.reset_index(drop=True)
@@ -1315,11 +1315,15 @@ def postprocess_df(
     df: pd.DataFrame,
     ci: list[int],
     mw: int,
-    ad: float, nc: int,
-    sn: bool, rs: float, rb: float,
-    msd: float, sxr: tuple[float, float], ctm: bool,
-    add_xrec:  bool=False, skip_reward: bool=False
+    ad: float=km_alpha_decay, nc: int=km_num_clusters,
+    sn: bool=False, rs: float=1.0, rb: float=1.0,
+    msd: float=1.0, sxr: tuple[float, float]=(0.0, 1.0), ctm: bool=False,
+    add_xrec: bool=False, skip_reward: bool=False,
+    *, fit_training_features: bool=False
 ) -> pd.DataFrame:
+    """Prepare plays for splitting, or fit features on an already isolated training cohort."""
+    if add_xrec and not fit_training_features:
+        raise ValueError("XRec fitting requires an already isolated training cohort")
     df = df.copy()
 
     empty_traj_ids = list(df.loc[
@@ -1340,9 +1344,18 @@ def postprocess_df(
 
     df = set_window(df, window_len=mw)
 
-    if ad <= 0.0 or ad >= 1.0:  ad = km_alpha_decay * 1.0
-    if nc <= 0:  nc = km_num_clusters * 1
-    df = add_formation_feature(df, {"alpha_decay": ad, "num_clusters": nc})
+    df = slice_df(
+        df, max_score_diff=msd, snap_x_range=sxr, cut_two_min=ctm)
+
+    if fit_training_features:
+        if ad <= 0.0 or ad >= 1.0:  ad = km_alpha_decay * 1.0
+        if nc <= 0:  nc = km_num_clusters * 1
+        df = add_formation_feature(df, {"alpha_decay": ad, "num_clusters": nc})
+    else:
+        # Pre-split preparation cannot fit cohort-wide statistics.
+        formation_columns = ["play_formation_distance", "play_formation_entropy"]
+        df[formation_columns] = col_types["float"](0.0)
+        df.loc[df.play_is_last == col_types["float"](1.0), formation_columns] = col_types["float"](lstv)
 
     if add_xrec:
         xgb_hps = dict(
@@ -1355,9 +1368,6 @@ def postprocess_df(
         df = set_reward(df, sn=sn, rs=rs, rb=rb, colname="play_yards_gained")
         if add_xrec:
             df = set_reward(df, sn=sn, rs=rs, rb=rb, colname="play_xrec")
-
-    df = slice_df(
-        df, max_score_diff=msd, snap_x_range=sxr, cut_two_min=ctm)
 
     df = df.drop(columns=["index"])
     df = df.copy()

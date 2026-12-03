@@ -67,7 +67,7 @@ def produce_evaluation_states(
 def build_trajectories_from_batch(
     batch: tuple[torch.Tensor], tensor_device: torch.device
 ) -> Trajectories:
-    states, actions, rewards = batch
+    states, actions, rewards, *motion_masks = batch
 
     states = (states.permute(1, 0, 2, 3).contiguous()).clone().detach()
     states_traj = PlayStates(states).to_device(tensor_device)
@@ -80,7 +80,9 @@ def build_trajectories_from_batch(
     log_rewards_traj = log_rewards
 
     trajs = Trajectories(
-        states=states_traj, actions=actions_traj, log_rewards=log_rewards_traj
+        states=states_traj, actions=actions_traj, log_rewards=log_rewards_traj,
+        motion_observed=(motion_masks[0].transpose(0, 1).contiguous().to(tensor_device)
+                         if motion_masks else None),
     )
 
     return trajs

@@ -4,11 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from data.constants import max_window_frames
-from ui.constants import active_slug
-
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+active_slug = "current_config"
 ACTIVE_CONFIG_PATH = PROJECT_ROOT / "configurations" / f"{active_slug}.json"
 
 DEFAULTS: dict[str, str] = {
@@ -42,10 +39,10 @@ DEFAULTS: dict[str, str] = {
     "max_score_diff": "0.21",
     "snap_x_low": "0.20",
     "snap_x_high": "0.80",
-    "seasons": "NE:2018",
+    "seasons": "TB:2022",
     "match_count": "15",
     "train_ratio": "0.9",
-    "max_window": f"{max_window_frames}",
+    "max_window": "60",
     "cut_two_min": "True",
     "catg_idxs": "0",
     "km_alpha_decay": "0.15",

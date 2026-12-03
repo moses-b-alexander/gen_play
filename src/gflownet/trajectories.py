@@ -12,7 +12,8 @@ from gflownet.states import States
 
 class Trajectories(Container):
     def __init__(
-        self, states: States, actions: Actions, log_rewards: torch.Tensor
+        self, states: States, actions: Actions, log_rewards: torch.Tensor,
+        motion_observed: torch.Tensor | None = None,
     ) -> None:
         self.states = states
         assert len(self.states.batch_shape) == 2
@@ -24,6 +25,12 @@ class Trajectories(Container):
         )
 
         self._log_rewards = log_rewards
+        self.motion_observed = motion_observed
+        if motion_observed is not None and (
+            motion_observed.dtype != torch.bool or
+            motion_observed.shape != states.tensor.shape[:-1]
+        ):
+            raise ValueError("Motion observations must be a boolean mask per state and player")
         assert (
             self._log_rewards.shape == (self.n_trajectories,) and
             self._log_rewards.is_floating_point()
@@ -62,4 +69,7 @@ class Trajectories(Container):
         log_rewards = self._log_rewards[index]
 
         return Trajectories(
-            states=states, actions=actions, log_rewards=log_rewards)
+            states=states, actions=actions, log_rewards=log_rewards,
+            motion_observed=(None if self.motion_observed is None
+                             else self.motion_observed[:, index, ...]),
+        )

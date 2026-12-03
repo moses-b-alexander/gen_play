@@ -1,0 +1,312 @@
+{
+  "external": {
+    "plays": 373,
+    "games": {
+      "2017_01_KC_NE": {
+        "split": "train",
+        "plays": 15,
+        "patriots_offense": 10
+      },
+      "2017_03_HOU_NE": {
+        "split": "train",
+        "plays": 8,
+        "patriots_offense": 3
+      },
+      "2017_04_CAR_NE": {
+        "split": "train",
+        "plays": 22,
+        "patriots_offense": 15
+      },
+      "2017_05_NE_TB": {
+        "split": "train",
+        "plays": 8,
+        "patriots_offense": 4
+      },
+      "2017_06_NE_NYJ": {
+        "split": "train",
+        "plays": 5,
+        "patriots_offense": 3
+      },
+      "2017_08_LAC_NE": {
+        "split": "train",
+        "plays": 16,
+        "patriots_offense": 14
+      },
+      "2017_10_NE_DEN": {
+        "split": "train",
+        "plays": 4,
+        "patriots_offense": 3
+      },
+      "2017_11_NE_OAK": {
+        "split": "train",
+        "plays": 2,
+        "patriots_offense": 1
+      },
+      "2017_13_NE_BUF": {
+        "split": "train",
+        "plays": 7,
+        "patriots_offense": 1
+      },
+      "2017_14_NE_MIA": {
+        "split": "train",
+        "plays": 14,
+        "patriots_offense": 8
+      },
+      "2017_15_NE_PIT": {
+        "split": "train",
+        "plays": 8,
+        "patriots_offense": 6
+      },
+      "2017_16_BUF_NE": {
+        "split": "val",
+        "plays": 13,
+        "patriots_offense": 5
+      },
+      "2017_17_NYJ_NE": {
+        "split": "val",
+        "plays": 21,
+        "patriots_offense": 10,
+        "patriots_plays_without_brady_track": 2
+      },
+      "2017_19_TEN_NE": {
+        "split": "test",
+        "plays": 23,
+        "patriots_offense": 15
+      },
+      "2017_20_JAX_NE": {
+        "split": "test",
+        "plays": 13,
+        "patriots_offense": 7
+      },
+      "2019_01_PIT_NE": {
+        "split": "train",
+        "plays": 9,
+        "patriots_offense": 6
+      },
+      "2019_02_NE_MIA": {
+        "split": "train",
+        "plays": 13,
+        "patriots_offense": 10
+      },
+      "2019_03_NYJ_NE": {
+        "split": "train",
+        "plays": 14,
+        "patriots_offense": 9
+      },
+      "2019_04_NE_BUF": {
+        "split": "train",
+        "plays": 9,
+        "patriots_offense": 3
+      },
+      "2019_05_NE_WAS": {
+        "split": "train",
+        "plays": 5,
+        "patriots_offense": 3
+      },
+      "2019_06_NYG_NE": {
+        "split": "train",
+        "plays": 26,
+        "patriots_offense": 16
+      },
+      "2019_07_NE_NYJ": {
+        "split": "train",
+        "plays": 9,
+        "patriots_offense": 9
+      },
+      "2019_08_CLE_NE": {
+        "split": "train",
+        "plays": 22,
+        "patriots_offense": 9
+      },
+      "2019_09_NE_BAL": {
+        "split": "train",
+        "plays": 17,
+        "patriots_offense": 14
+      },
+      "2019_11_NE_PHI": {
+        "split": "train",
+        "plays": 5,
+        "patriots_offense": 3
+      },
+      "2019_12_DAL_NE": {
+        "split": "train",
+        "plays": 16,
+        "patriots_offense": 11
+      },
+      "2019_13_NE_HOU": {
+        "split": "val",
+        "plays": 18,
+        "patriots_offense": 14
+      },
+      "2019_14_KC_NE": {
+        "split": "val",
+        "plays": 19,
+        "patriots_offense": 14
+      },
+      "2019_15_NE_CIN": {
+        "split": "test",
+        "plays": 4,
+        "patriots_offense": 3
+      },
+      "2019_16_BUF_NE": {
+        "split": "test",
+        "plays": 8,
+        "patriots_offense": 4
+      }
+    },
+    "source_sha256": {
+      "SB_tracking_20170907_KC_NE.json.gz": "a3d293b4bf7e8cc489e867225e490aa8538d92ca6cfccf53504b6c654b854296",
+      "SB_tracking_20170924_HOU_NE.json.gz": "807305f61d16a9cf2608f2148ab27101a4cd2746ea1261bd4e2dca3828c99131",
+      "SB_tracking_20171001_CAR_NE.json.gz": "0b238f9b696fea98afb1ab97c5f618d05c62b60d89d8017e528305b8eae87146",
+      "SB_tracking_20171005_NE_TB.json.gz": "075ba9c00415acae5dffb4856ca6b9773d96dda7d6c2c3e0672845f218e5f395",
+      "SB_tracking_20171015_NE_NYJ.json.gz": "d65695b9ebc6dcdad9e6f4b7f57c598f52e59a1ab516f48410dae94cd1179315",
+      "SB_tracking_20171029_LAC_NE.json.gz": "95227ac5bb1a64e45b2c3570aae75638d8dd6136df31a036e3d6eee8cca03e98",
+      "SB_tracking_20171112_NE_DEN.json.gz": "cbac7e1c34b709a26d3560de03137f57c3a22aef86023e6a22eb3c654b522afc",
+      "SB_tracking_20171119_NE_LV.json.gz": "492d756c80b9e1880f631ca97698fdd64f254933f5bd0db2eeb901090ac3764e",
+      "SB_tracking_20171203_NE_BUF.json.gz": "dea52b4b59a078fab441915c13a4fb8ea68feafd8b1f5430f15daf20bf53ed84",
+      "SB_tracking_20171211_NE_MIA.json.gz": "f8d891900c17d2daf89722a625d351997a25d07505edadba337a02ea5650ae91",
+      "SB_tracking_20171217_NE_PIT.json.gz": "a1ae3ff743bbcee756b08c5dd97937fefd688873222209d5f37db2ba28ff9d33",
+      "SB_tracking_20171224_BUF_NE.json.gz": "bb2fdf523df817ed27b98c377d5f1c4c77113b2d44255ee6b89d4f95e6d80b21",
+      "SB_tracking_20171231_NYJ_NE.json.gz": "5131e54bedea632e6f7d441a160b1a1d23af1bcdcc2c4c098c10eb26a93d696a",
+      "SB_tracking_20180113_TEN_NE.json.gz": "669f5f53da54a925e87ae134a5dc85dcf9fb6446fc672f32b2ab67e08836d074",
+      "SB_tracking_20180121_JAX_NE.json.gz": "274743585ca4ff1b5cba4c494ffb5348eb8130685e49796cd875ce87375042cf",
+      "SB_tracking_20190908_PIT_NE.json.gz": "72ef78625a38f5528ff7e831c69aa532dec8672e7162e77876acaeb51339ac98",
+      "SB_tracking_20190915_MIA_NE.json.gz": "4e9795258c095a92e011ef766e511a7eb6c0c19ccbf29e612b940982effbf6d5",
+      "SB_tracking_20190922_NYJ_NE.json.gz": "0e9a8a86180024eb3e959eb343bd4150955ed93ec031b345ab6cf68b7731b330",
+      "SB_tracking_20190929_NE_BUF.json.gz": "1cdb0aa6ab423cd63faf7f87cedc521231c5b8964fa54e3cd4a959ec8665f2c3",
+      "SB_tracking_20191006_NE_WAS.json.gz": "41a9fae68da0b9451391a2d2882c3ad2df4b35e570abdb54ee905164d4ff35e1",
+      "SB_tracking_20191010_NYG_NE.json.gz": "bbc216b63634a85aafb4796b4a13723181a78a59e8eef25a3be07e2ca4bf7409",
+      "SB_tracking_20191020_NE_NYJ.json.gz": "92315e86e56d424e4454e44b08a74fea08fca26bb4547712c72f608abaca1434",
+      "SB_tracking_20191027_CLE_NE.json.gz": "64391751bbb699f28da17b907150141f7de77f7b44da719a69cfb69411115d49",
+      "SB_tracking_20191103_NE_BAL.json.gz": "787a7d9057d89de078190c22e15ace6915da012949b69a83f51e699c8617ef70",
+      "SB_tracking_20191117_NE_PHI.json.gz": "c3bba8495369c8aada848a0f7436e0f2da1fc073ef8d229e99b0d4bc77a71561",
+      "SB_tracking_20191124_DAL_NE.json.gz": "41f8c1e8d06f9f52dfeac745ec23d737f8dee43a841c009022657120ea30f0c3",
+      "SB_tracking_20191201_NE_HOU.json.gz": "4cc39f8fb529b2c536e772dffa9866c435c4128aace45972459ef4bd90dcb044",
+      "SB_tracking_20191208_KC_NE.json.gz": "b0ffd89cdc679e11b4c37a3d1453757a93d98db05dacc452d7f4a75be6921e2c",
+      "SB_tracking_20191215_NE_CIN.json.gz": "927dd3d558b79cb97e40badd5812ae9da70208bab25bc69787e43460204795d5",
+      "SB_tracking_20191221_BUF_NE.json.gz": "85fbc2960eb860385b1c8acf7f652195cbe67f6678022602ff3bbadf38e50dd9",
+      "games.json": "05ce3805facc39d6d292bad0d473e082e7a0104863da4d1b9104488d0bce2d3a",
+      "tb12_plays_dataset_2017_2018.csv": "10379a84cb87a6f41f567dd6425ef591e319901fb9de60e3ab336a6f87b31e00",
+      "tb12_plays_dataset_2019_2020.csv": "fff0704772a3e0ebd76cb486839a38d728859a49ae4d0caf12eb6d63df553232"
+    },
+    "manifest_sha256": "a873c1e099954a8a2f973d2d3438ce5391654e38b4a1d0aab88737c5dab5fab8",
+    "inputs_sha256": {
+      "records.json": "56b73985d57d4a2ff60ea6dbc81493541f9509fb05a0aa8301efa2d130c167a9",
+      "starts.npz": "ffe0e6118a8d1673feffc356492eb06cceb3a20e1051a3b061ac2523ddee309f",
+      "references.npz": "5a256000c7313468ab108e820f80da6413313d42e8fa688db5357dabab17e5ae",
+      "train.parquet": "cd287f74e37446928dae99f51adbbf911b54f3b675237b0c634fe201dace5239"
+    },
+    "anchors_verified_from_nonpositive_times": 373,
+    "complete_train_trajectories_verified": 254
+  },
+  "season2018": {
+    "plays": 213,
+    "games": {
+      "2018_01_HOU_NE": {
+        "split": "train",
+        "plays": 22,
+        "patriots_offense": 15
+      },
+      "2018_03_NE_DET": {
+        "split": "train",
+        "plays": 6,
+        "patriots_offense": 1
+      },
+      "2018_04_MIA_NE": {
+        "split": "train",
+        "plays": 6,
+        "patriots_offense": 3
+      },
+      "2018_05_IND_NE": {
+        "split": "train",
+        "plays": 32,
+        "patriots_offense": 15
+      },
+      "2018_06_KC_NE": {
+        "split": "train",
+        "plays": 23,
+        "patriots_offense": 12
+      },
+      "2018_08_NE_BUF": {
+        "split": "train",
+        "plays": 8,
+        "patriots_offense": 4
+      },
+      "2018_09_GB_NE": {
+        "split": "train",
+        "plays": 21,
+        "patriots_offense": 12
+      },
+      "2018_12_NE_NYJ": {
+        "split": "train",
+        "plays": 8,
+        "patriots_offense": 5
+      },
+      "2018_13_MIN_NE": {
+        "split": "train",
+        "plays": 20,
+        "patriots_offense": 9
+      },
+      "2018_14_NE_MIA": {
+        "split": "train",
+        "plays": 14,
+        "patriots_offense": 6
+      },
+      "2018_15_NE_PIT": {
+        "split": "val",
+        "plays": 11,
+        "patriots_offense": 7
+      },
+      "2018_16_BUF_NE": {
+        "split": "val",
+        "plays": 17,
+        "patriots_offense": 6
+      },
+      "2018_17_NYJ_NE": {
+        "split": "test",
+        "plays": 11,
+        "patriots_offense": 6
+      },
+      "2018_19_LAC_NE": {
+        "split": "test",
+        "plays": 7,
+        "patriots_offense": 3
+      },
+      "2018_20_NE_KC": {
+        "split": "test",
+        "plays": 7,
+        "patriots_offense": 4
+      }
+    },
+    "source_sha256": {
+      "SB_tracking_20180909_HOU_NE.json.gz": "2ff6b53df6dc5ff51fceb9717e442271d41714a645979526e01373d599dc0211",
+      "SB_tracking_20180923_NE_DET.json.gz": "96721b5bd03096ab14b31cd0557e857256336691f4138ebaa88d8c458f7e366e",
+      "SB_tracking_20180930_MIA_NE.json.gz": "e645d9918e6c43c941f7b22b3e18617195e15f6082b16f9921749abe37741374",
+      "SB_tracking_20181004_IND_NE.json.gz": "6185e9c70a5ada95b5153d1b8c5a68ede8c65ac6aa2059e70bdfc2fde949c398",
+      "SB_tracking_20181014_KC_NE.json.gz": "86439053729b3b1613025923fe1294d347c1c229dd05cb4cb4daf773652d7fef",
+      "SB_tracking_20181029_NE_BUF.json.gz": "f10754b133da6256c06616ce5c431b2c132b6d91349c279797885f5895bf5e9e",
+      "SB_tracking_20181104_GB_NE.json.gz": "daa489e5429bfc90026e525929b095922718d182ac122bd7bfb4d3616efb1e66",
+      "SB_tracking_20181125_NE_NYJ.json.gz": "5ee0e706dc372f0f939f7b35ba90adc31bffdc0ed279c42c363a1d230173c30d",
+      "SB_tracking_20181202_MIN_NE.json.gz": "559de8bb8ca2ca3fd96a189c0ef0b8989e8250bed9d045575c2e46043634213e",
+      "SB_tracking_20181209_NE_MIA.json.gz": "e58717b6fe64e63a5cad06312e0f26a546c284daaa13fc887e837bb309e03e8c",
+      "SB_tracking_20181216_NE_PIT.json.gz": "f4e37042f7ddd6242a0387c6c9ca1a3f3456e087bf117a63489ed016668d9a1d",
+      "SB_tracking_20181223_BUF_NE.json.gz": "d19207b8c9c851dc3b2e5f540cc62c95b3f169ab82b20062db97f72a760d4d24",
+      "SB_tracking_20181230_NYJ_NE.json.gz": "beb64a5a4f7a87146216f1ae1bb6e7b353dc59a8ffdbb1262a1717985629bbb1",
+      "SB_tracking_20190113_LAC_NE.json.gz": "0c86b228bc7d95e92850dc84a690348d66878f3e9ec1c45f37a02c38548c63ef",
+      "SB_tracking_20190120_NE_KC.json.gz": "3a9d8ce1db136742f7c01619e67f2abbddb40ca84fd9d9df3ef5a090f219a91b",
+      "games.json": "05ce3805facc39d6d292bad0d473e082e7a0104863da4d1b9104488d0bce2d3a",
+      "tb12_plays_dataset_2018_2019.csv": "da5506f6cd1474ee3991df0659014f4d2189c09d28424969b79d13382d8d7c05"
+    },
+    "manifest_sha256": "f59e68514144b9b7c6e315f44f2f247c75ab7770915cae6428ca9a3d31526a38",
+    "inputs_sha256": {
+      "records.json": "861c97d29a15e34d6170282e657586a9aec037dbbf6152886c7f26ef2f63530a",
+      "starts.npz": "eba8bcaa0e6cdb718a8fed181b9f9f2dfec4befceac36f3f8ce7edfe07c6e790",
+      "references.npz": "4e0c0fd1107c0216961812d5cd0e0146525a8fe62e8707cb6bed646589d32020",
+      "train.parquet": "e80b8dba99f09bb9f8d8660f1df52aaadfb06a6e6c5eb1ef265b7b5ddf5b19e7"
+    },
+    "anchors_verified_from_nonpositive_times": 213,
+    "complete_train_trajectories_verified": 160
+  },
+  "shared_plays": 0,
+  "shared_games": 0
+}

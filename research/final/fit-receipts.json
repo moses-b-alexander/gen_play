@@ -1,0 +1,162 @@
+{
+  "selection_sha256": "e2bf50322858777f8182c4563c5fc908e91283b33820525c376465470ac2de3e",
+  "verified_inputs_sha256": "b6c228be537b66a2da4f829d1a38b3751447d7c55c95e10ca87455d9c1d5d416",
+  "strict_role_fit_sha256": "e16ba1e9157e941396ab4588a21da33a95d55cc0c263a0948aba25456b98b5d9",
+  "repeated_role_fit_sha256": "8650db450a1360766327e5c1b6919b179e6755f91dfbc966a4154da7362a7c00",
+  "selected_role_parameters_reproduced": true,
+  "seed": 31,
+  "fits": {
+    "yardage": {
+      "started_utc": "2026-12-03T16:07:23.913854+00:00",
+      "finished_utc": "2026-12-03T16:10:38.434319+00:00",
+      "receipt": {
+        "spec": {
+          "arm": "yardage",
+          "name": "width32",
+          "settings": {
+            "width": 32,
+            "sde_width": 24,
+            "heads": 4,
+            "teammate_lags": [
+              3,
+              6
+            ],
+            "opponent_lags": [
+              3,
+              6
+            ],
+            "dropout": 0.1,
+            "lr": 0.001,
+            "window_weight": 0.3,
+            "balance_weight": 0.5,
+            "energy_weight": 0.25,
+            "energy_stride": 6,
+            "role_cadence": null
+          },
+          "seed": 31,
+          "epochs": 3,
+          "batch_size": 4,
+          "horizon": 60,
+          "inputs_sha256": "e80b8dba99f09bb9f8d8660f1df52aaadfb06a6e6c5eb1ef265b7b5ddf5b19e7",
+          "reward_sha256": null
+        },
+        "checkpoint_sha256": "fd4463ca186ff59d1fb6938ee4b07921fa2443af6001300af8fbec0bfef31343",
+        "training_plays": 160,
+        "updates": 120,
+        "forward_parameters": 911009,
+        "train_seconds": 183.76703010000347,
+        "fixed_logZ": 4.576709747314453,
+        "checkpoint_activations": false,
+        "resolved_lags": {
+          "def_tm": [
+            3,
+            6
+          ],
+          "off_tm": [
+            3,
+            6
+          ],
+          "def_op": [
+            3,
+            6
+          ],
+          "off_op": [
+            3,
+            6
+          ]
+        },
+        "training_device": "cuda",
+        "torch_version": "2.6.0+cu124",
+        "allocated_peak_mib": 2485.95556640625,
+        "reserved_peak_mib": 2568.0,
+        "device_name": "NVIDIA GeForce RTX 4060"
+      },
+      "postfit_checks": [
+        "forward and backward weights and updates",
+        "train-only motion scale",
+        "train-only formation transform",
+        "train-only reward partition",
+        "unchanged bytes"
+      ]
+    },
+    "role": {
+      "started_utc": "2026-12-03T16:10:42.502441+00:00",
+      "finished_utc": "2026-12-03T16:18:54.515671+00:00",
+      "receipt": {
+        "spec": {
+          "arm": "role",
+          "name": "three_lags",
+          "settings": {
+            "width": 24,
+            "sde_width": 16,
+            "heads": 4,
+            "teammate_lags": [
+              3,
+              6,
+              9
+            ],
+            "opponent_lags": [
+              3,
+              6,
+              12
+            ],
+            "dropout": 0.1,
+            "lr": 0.001,
+            "window_weight": 0.3,
+            "balance_weight": 0.5,
+            "energy_weight": 0.25,
+            "energy_stride": 6,
+            "role_cadence": null
+          },
+          "seed": 31,
+          "epochs": 6,
+          "batch_size": 4,
+          "horizon": 60,
+          "inputs_sha256": "e80b8dba99f09bb9f8d8660f1df52aaadfb06a6e6c5eb1ef265b7b5ddf5b19e7",
+          "reward_sha256": "445e27eb7dffc54306613bd4da5be25c559f5ea6c306294f3bc66bbf3a73a8f5"
+        },
+        "checkpoint_sha256": "9a9afaa8396e143ed460736fa36668afc9aba0bca2bb6ee456b9ab8c87f147c3",
+        "training_plays": 160,
+        "updates": 240,
+        "forward_parameters": 745705,
+        "train_seconds": 482.6696685000061,
+        "fixed_logZ": 4.808054447174072,
+        "checkpoint_activations": false,
+        "resolved_lags": {
+          "def_tm": [
+            3,
+            6,
+            9
+          ],
+          "off_tm": [
+            3,
+            6,
+            9
+          ],
+          "def_op": [
+            3,
+            6,
+            12
+          ],
+          "off_op": [
+            3,
+            6,
+            12
+          ]
+        },
+        "training_device": "cuda",
+        "torch_version": "2.6.0+cu124",
+        "allocated_peak_mib": 2424.0751953125,
+        "reserved_peak_mib": 2500.0,
+        "device_name": "NVIDIA GeForce RTX 4060"
+      },
+      "postfit_checks": [
+        "forward and backward weights and updates",
+        "train-only motion scale",
+        "train-only formation transform",
+        "train-only reward partition",
+        "unchanged bytes"
+      ]
+    }
+  }
+}

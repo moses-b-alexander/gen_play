@@ -6,6 +6,7 @@ from typing import Any, cast
 
 from ai.constants import global_dim
 from common.constants import dtyp
+from data.constants import max_play_frames
 from gflownet.estimators import Estimator
 from gflownet.prob_calculations import get_trajectory_pfs_and_pbs
 from gflownet.trajectories import Trajectories
@@ -48,10 +49,8 @@ class TrajectoryBasedGFlowNet(GFlowNet):
             pad_mask_inv.unsqueeze(-1).expand(-1, -1, feats.size(-2))
         pad_mask = ~pad_mask_inv_r
 
-        sink = trajectories.states.is_sink_state
-        real_mask = pad_mask & ~sink.unsqueeze(-1).expand_as(pad_mask)
-        pad_mask_pf = (real_mask[:-1, ...] & real_mask[1:, ...]).float()
-        pad_mask_pb = real_mask[1:, ...].float()
+        pad_mask_pf = pad_mask[:-1, ...].float()
+        pad_mask_pb = pad_mask[1:, ...].float()
 
         ret_log_pf_trajectories = \
             (log_pf_trajectories * pad_mask_pf).sum(dim=0).sum(dim=-1)
@@ -93,8 +92,14 @@ class TBGFlowNet(TrajectoryBasedGFlowNet):
         stt = trajectories.states.tensor
         inv_t = 1 / stt.size(0)
         total_len = stt.size(1) * stt.size(0)
+        norm_lens = stt[1, :, 0, global_dim-1] * inv_t
 
-        z_scores = scores + log_Z.squeeze()
+        norm_scores = (
+            scores * (
+                norm_lens / norm_lens.mean(dim=0)
+            ).clamp(min=(1 / max_play_frames), max=(max_play_frames * 1))
+        )
+        z_scores = norm_scores + log_Z.squeeze()
         final_scores = nn.functional.huber_loss(
             input=z_scores, target=torch.zeros_like(z_scores),
             delta=(total_len + 1), reduction="none"

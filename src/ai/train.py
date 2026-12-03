@@ -1,9 +1,9 @@
 
 from copy import deepcopy
-from math import log
 import numpy as np
 import os
 import pandas as pd
+from math import log
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
@@ -11,9 +11,8 @@ from typing import Type
 from uuid import uuid4
 import wandb
 
-from ai.constants import (
-    action_dim, decoder_mean_preact_std, global_dim, state_dim
-)
+from ai.constants import action_dim, decoder_mean_preact_std, global_dim, state_dim
+from ai.pf import PF
 from ai.utils import seed_worker
 from common.constants import dtyp, s_char, s_str, seed
 from common.devices import learning_device
@@ -32,13 +31,19 @@ def initialize_model(
     env: PlayEnv,
     fwd_model: Estimator, bwd_model: Estimator,
     learning_rate: float, weight_decay_rate: float,
-    model_device: torch.device
+    model_device: torch.device, log_z: dtyp | None = None
 ) -> tuple[GFlowNet, Estimator, Estimator, torch.optim.Optimizer]:
 
     p_f_model = fwd_model.to(model_device)
     p_b_model = bwd_model.to(model_device) if bwd_model is not None else None
 
-    gf_net = TBGFlowNet(pf=p_f_model, pb=p_b_model, logZ=env.log_z)
+    from ai.research_policy import ResearchPF
+    balance_class = TBGFlowNet
+    if isinstance(p_f_model, ResearchPF):
+        from ai.motion_training import MotionBalance
+        balance_class = MotionBalance
+    gf_net = balance_class(pf=p_f_model, pb=p_b_model,
+                           logZ=env.log_z if log_z is None else log_z)
 
     pf_params = list(p_f_model.parameters())
     pb_params = list(p_b_model.parameters()) if p_b_model is not None else []
@@ -121,11 +126,12 @@ def training_step(
 
     opt.zero_grad(set_to_none=True)
     loss.backward(retain_graph=False)
+    research = hasattr(gfnet.pf, "motion_scale")
     torch.nn.utils.clip_grad_norm_(
-        gfnet.pf.encoder.parameters(), max_norm=1.0)
+        (gfnet.pf if research else gfnet.pf.encoder).parameters(), max_norm=1.0)
     if gfnet.pb is not None:
         torch.nn.utils.clip_grad_norm_(
-            gfnet.pb.encoder.parameters(), max_norm=1.0)
+            (gfnet.pb if research else gfnet.pb.encoder).parameters(), max_norm=1.0)
     opt.step()
 
     loss_val = dtyp(loss.item())
@@ -149,12 +155,21 @@ def train_model(
     use_wandb: bool=False, calibrate_init: bool=True
 ) -> tuple[dtyp, Estimator, dtyp]:
     ctrs = subset_containers(env=env, idxs=idxs)
+    research = hasattr(p_f, "motion_scale")
+    if research:
+        from ai.motion_training import prepare_training
+        prepare_training(env, env_val, p_f, p_b, fit_containers=ctrs)
+    total_reward = sum(
+        container.rewards[container.is_terminal.bool()].sum().item()
+        for container in ctrs
+    )
+    log_z = dtyp(np.log(total_reward + 1e-12))
     dataset = OfflineTrajectoryDataset(ctrs)
 
     gfn, pf, pb, opti = initialize_model(
         env=env, fwd_model=p_f, bwd_model=p_b,
         learning_rate=lr, weight_decay_rate=wdr,
-        model_device=training_device
+        model_device=training_device, log_z=log_z
     )
     if optm is not None:  opti = optm
 
@@ -162,7 +177,7 @@ def train_model(
         loader = DataLoader(
             dataset,
             batch_size=bs, shuffle=True,
-            pin_memory=False, drop_last=True,
+            pin_memory=False, drop_last=not research,
             worker_init_fn=None, generator=None
         )
     else:
@@ -171,11 +186,11 @@ def train_model(
         loader = DataLoader(
             dataset,
             batch_size=bs, shuffle=True,
-            pin_memory=False, drop_last=True,
+            pin_memory=False, drop_last=not research,
             worker_init_fn=seed_worker, generator=gen
         )
 
-    if calibrate_init:
+    if calibrate_init and isinstance(pf, PF) and not research:
         init_loader = DataLoader(dataset, batch_size=bs, shuffle=False)
         init_trajs = build_trajectories_from_batch(
             batch=next(iter(init_loader)), tensor_device=training_device)
@@ -307,8 +322,8 @@ def train_model(
         gfn.pf.load_state_dict(best_state[0])
         if gfn.pb is not None:  gfn.pb.load_state_dict(best_state[1])
 
-    if return_aux:  return (env.log_z, gfn.pf, gfn.pb, opti, best_val_loss)
-    else:  return (env.log_z, gfn.pf, best_val_loss)
+    if return_aux:  return (log_z, gfn.pf, gfn.pb, opti, best_val_loss)
+    else:  return (log_z, gfn.pf, best_val_loss)
 
 def train_bagged_model(
     bag_count: int, validation_ratio: float,
@@ -402,21 +417,21 @@ def train_bagged_model(
         if write_model:
             wd = os.path.join(output_dir, uid)
             if not os.path.exists(wd):  os.makedirs(wd)
-            torch.save(
-                {
-                    "log_z": dtyp(mt[0]),
-                    "hyperparameters": deepcopy(pf_args),
-                    "config": cfg_dict.copy(),
-                    "calibration": getattr(mt[1], "init_calibration", False),
-                    "pf": mt[1].state_dict(),
-                },
-                os.path.join(wd, f"model_{i+1}.pt")
-            )
-            print(
-                (s_str[:-1] * 2).replace(s_char, "*"), "\n",
-                f"Total Yards for {uid}_{i+1}# ",
-                float(np.round((np.exp(mt[0])*x_field_max), 3)),
-                (s_str[:-1] * 2).replace(s_char, "*"), "\n",
-            )
+            checkpoint = {"log_z": dtyp(mt[0]), "hyperparameters": deepcopy(pf_args),
+                          "config": cfg_dict.copy(), "pf": mt[1].state_dict()}
+            if hasattr(mt[1], "motion_scale"):
+                checkpoint["hyperparameters"]["motion_scale"] = mt[1].motion_scale.detach().cpu().tolist()
+                checkpoint["formation_context"] = mt[1].formation_context
+                checkpoint["pb"] = models[1].state_dict()
+            else:
+                checkpoint["calibration"] = getattr(mt[1], "init_calibration", False)
+            torch.save(checkpoint, os.path.join(wd, f"model_{i+1}.pt"))
+            if not hasattr(mt[1], "motion_scale"):
+                print(
+                    (s_str[:-1] * 2).replace(s_char, "*"), "\n",
+                    f"Total Yards for {uid}_{i+1}# ",
+                    float(np.round((np.exp(mt[0])*x_field_max), 3)),
+                    (s_str[:-1] * 2).replace(s_char, "*"), "\n",
+                )
 
     return (rets, uid)

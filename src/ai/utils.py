@@ -8,9 +8,9 @@ import torch
 import torch.nn as nn
 
 from ai.constants import (
-    action_dim, global_dim, play_tensor_indices, player_tensor_indices
+    action_dim, state_index, x_axis, y_axis
 )
-from common.constants import dtyp, fps, seed, team_players
+from common.constants import defense_slots, dtyp, fps, offense_slots, seed
 from common.dirs import output_dir
 from data.constants import (
     shape_players, state_mapping, x_field_max, y_mid, y_bnd
@@ -173,46 +173,45 @@ def permute_batch_first(t: torch.Tensor) -> torch.Tensor:
 def accumulate_xy(
     td: torch.Tensor, ts: torch.Tensor, cut: int=0, cut_pad: bool=False
 ) -> tuple[tuple]:
-    sx, sy = play_tensor_indices["snap"][-1], play_tensor_indices["snap_y"][0]
-    plr_x = player_tensor_indices["position"][0] + global_dim
-    plr_y = player_tensor_indices["position"][1] + global_dim
-    ptl = play_tensor_indices["length"][0]
+    sx, sy = state_index["play_snap_x"], state_index["play_snap_y"]
+    plr_x, plr_y = state_index["player_x"], state_index["player_y"]
+    ptl = state_index["play_true_length"]
 
     t = torch.zeros((ts.shape[0], shape_players, action_dim))
     te = torch.zeros((ts.shape[0], shape_players, action_dim))
 
     tdd_x = torch.cat(
-        [torch.zeros_like(td[:1, ..., 0]), td[..., 0].cumsum(dim=0)[:-1]],
+        [torch.zeros_like(td[:1, ..., x_axis]), td[..., x_axis].cumsum(dim=0)[:-1]],
         dim=0
     )
     tdd_y = torch.cat(
-        [torch.zeros_like(td[:1, ..., 1]), td[..., 1].cumsum(dim=0)[:-1]],
+        [torch.zeros_like(td[:1, ..., y_axis]), td[..., y_axis].cumsum(dim=0)[:-1]],
         dim=0
     )
 
-    t[..., 0] = (ts[1, :, sx] + tdd_x + ts[1, :, plr_x])
-    t[..., 1] = (ts[1, :, sy] + tdd_y + ts[1, :, plr_y])
+    t[..., x_axis] = (ts[1, :, sx] + tdd_x + ts[1, :, plr_x])
+    t[..., y_axis] = (ts[1, :, sy] + tdd_y + ts[1, :, plr_y])
 
     if not isinstance(cut, int):  cut = 0
     if cut >= t.size(0) or cut <= (-1 * t.size(0)) + 2:  cut = 0
     if cut >= 0 and cut <= 2:  cut = 0
     if cut != 0:
-        t[cut:, :, 0] = ts[1, :, sx]
-        t[cut:, :, 1] = ts[1, :, sy]
+        t[cut:, :, x_axis] = ts[1, :, sx]
+        t[cut:, :, y_axis] = ts[1, :, sy]
 
     if cut == 0 and cut_pad:
         pad_idx = int(ts[1, 0, ptl].item()) - 1
-        t[pad_idx:, :, 0] = ts[1, :, sx]
-        t[pad_idx:, :, 1] = ts[1, :, sy]
+        t[pad_idx:, :, x_axis] = ts[1, :, sx]
+        t[pad_idx:, :, y_axis] = ts[1, :, sy]
 
-    t[..., 0] *= x_field_max
-    t[..., 1] *= np.abs(y_bnd)
+    t[..., x_axis] *= x_field_max
+    t[..., y_axis] *= np.abs(y_bnd)
 
     tt = te.clone() if t.size(1) != shape_players else t.clone()
 
     return (
-        (tt[:, :team_players, 0], tt[:, team_players:, 0]),
-        (tt[:, :team_players, 1], tt[:, team_players:, 1]),
+        (tt[:, defense_slots, x_axis], tt[:, offense_slots, x_axis]),
+        (tt[:, defense_slots, y_axis], tt[:, offense_slots, y_axis]),
         (
             torch.round(ts[..., sx] * x_field_max, decimals=0)[1][1].item(),
             torch.round(

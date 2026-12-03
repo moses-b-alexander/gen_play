@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 from pathlib import Path
 import sys
@@ -53,7 +54,15 @@ def git_state() -> tuple[str, bool]:
 
     return (git("rev-parse", "HEAD"), git("status", "--porcelain") != "")
 
+
 def run_pipeline() -> None:
+    if "--motion-fit" in sys.argv or "--motion-preview" in sys.argv:
+        from motion_run import run
+        return run(sys.argv[1:])
+    parser = argparse.ArgumentParser(description="Run the active Gen Play configuration.", allow_abbrev=False)
+    parser.add_argument("--seed", type=int, default=os.environ.get("GEN_PLAY_DASHBOARD_SEED", 31),
+                        help="Random seed for Python, NumPy and PyTorch (default: %(default)s)")
+    options, _ = parser.parse_known_args()
     print("\n\nMain.\n\n")
     print(strftime("%Y-%m-%d | %H:%M:%S", localtime()))
     t0 = perf_counter()
@@ -74,9 +83,9 @@ def run_pipeline() -> None:
     torch.cuda.empty_cache()
     torch.serialization.add_safe_globals([dtyp])
 
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
+    random.seed(options.seed)
+    np.random.seed(options.seed)
+    torch.manual_seed(options.seed)
 
     pd.set_option("display.max_rows", 1000)
     pd.set_option("display.max_columns", 100)
@@ -117,14 +126,10 @@ def run_pipeline() -> None:
     df_u_f = pd.concat(unified_dfs_f, axis=0, ignore_index=False)
     df_u_f = df_u_f.copy()
 
-    df_u_f = postprocess_df(
-        df_u_f,
-        **(
-            rcfg["postprocess_kwargs"] |
-            dict(mw=min(rcfg["postprocess_kwargs"]["mw"], max_play_frames))
-        ),
-        add_xrec=False, skip_reward=False
+    postprocess_kwargs = rcfg["postprocess_kwargs"] | dict(
+        mw=min(rcfg["postprocess_kwargs"]["mw"], max_play_frames)
     )
+    df_u_f = postprocess_df(df_u_f, **postprocess_kwargs, add_xrec=False, skip_reward=False)
     df_u_f = df_u_f.copy()
 
     num_timesteps = max(df_u_f.index.get_level_values(1).tolist())
@@ -166,7 +171,7 @@ def run_pipeline() -> None:
     diff_eq_hps = dict(rcfg["diff_eq_kwargs"])
     decoder_hps = (
         get_decoder_hyperparameters(**rcfg["decoder_kwargs"])
-        | dict(max_deltas=max_deltas)
+        | dict(max_deltas=[tracking_max_dx, tracking_max_dy])
         | input_hps
     )
     output_hps = dict(**rcfg["output_kwargs"], device=learning_device)
@@ -205,8 +210,8 @@ def run_pipeline() -> None:
         "batch_size": rcfg["schedule_args"]["bs"],
         "cut_last_two_minutes": rcfg["postprocess_kwargs"]["ctm"],
         "decoder_mean_preact_std": decoder_mean_preact_std,
-        "delta_x_threshold": max_dx,
-        "delta_y_threshold": max_dy,
+        "delta_x_threshold": tracking_max_dx,
+        "delta_y_threshold": tracking_max_dy,
         "drive_count_cap": num_drives,
         "dtype": str(dtyp),
         "epoch_count": rcfg["schedule_args"]["ne"],
@@ -224,8 +229,8 @@ def run_pipeline() -> None:
         "huber_delta": "total_len + 1",
         "init_calibration": True,
         "input_dimension": state_dim,
-        "kmeans_cluster_count": rcfg["postprocess_kwargs"]["nc"],
-        "kmeans_decay_rate": rcfg["postprocess_kwargs"]["ad"],
+        "kmeans_cluster_count": 0,
+        "kmeans_decay_rate": 0.0,
         "learning_rate": rcfg["optimizer_args"]["lr"],
         "log_z_learned": False,
         "loss": "trajectory_balance_huber",
@@ -246,7 +251,7 @@ def run_pipeline() -> None:
         "sde_solver": "sdeint_adjoint",
         "season_count": len(tsts),
         "seasons": tsts,
-        "seed": seed,
+        "seed": options.seed,
         "snap_window_frames": 2,
         "snap_x_higher_bound": rcfg["postprocess_kwargs"]["sxr"][1],
         "snap_x_lower_bound": rcfg["postprocess_kwargs"]["sxr"][0],
@@ -260,8 +265,7 @@ def run_pipeline() -> None:
         "validation_ratio": rcfg["validation_args"]["validation_ratio"],
         "weight_decay_rate": rcfg["optimizer_args"]["wdr"],
         "window_cap": rcfg["postprocess_kwargs"]["mw"],
-        "window_cap_effective":
-            min(rcfg["postprocess_kwargs"]["mw"], max_play_frames),
+        "window_cap_effective": postprocess_kwargs["mw"],
     }
 
     run_id = ""

@@ -4,7 +4,9 @@ import torch.nn as nn
 import torch.utils.checkpoint as cp
 
 from ai.attender import Attender
-from ai.constants import agent_dim, global_dim, player_tensor_indices
+from ai.constants import (
+    global_dim, play_context_slice, player_features_slice, player_tensor_indices, state_index,
+)
 from ai.custom_linear import LLinear
 from ai.index_encoder import IndexEncoder
 from ai.mlp_encoder import MLPEncoder
@@ -13,7 +15,14 @@ from ai.play_encoder import PlayEncoder
 from ai.player_normalizer import PlayerNormalizer
 from ai.timestep_encoder import TimestepEncoder
 from common.constants import fps
-from data.constants import shape_players
+from data.constants import max_deltas, shape_players
+
+
+_PLAY_LENGTH = state_index["play_true_length"]
+_POST_SNAP = state_index["player_post_snap"] - global_dim
+_DEFENSE_FLAG = state_index["player_defense"] - global_dim
+_OFFENSE_FLAG = state_index["player_offense"] - global_dim
+_PLAYER_FEATURE_COUNT = player_features_slice.stop - global_dim
 
 
 class Encoder(nn.Module):
@@ -34,6 +43,7 @@ class Encoder(nn.Module):
         dropout_player_pre_attn_mlp: float,
         num_heads_player_attn: int,
         dim_middle_player_attn: int,
+        tau_player_attn: float, tau_stdev_player_attn: float,
         dropout_player_attn: float,
         num_mlps_player_post_attn_mlp: int,
         dim_start_player_post_attn_mlp: int,
@@ -48,6 +58,7 @@ class Encoder(nn.Module):
         dropout_player_pre_gate_attn_mlp: float,
         num_heads_player_gate_attn: int,
         dim_middle_player_gate_attn: int,
+        tau_player_gate_attn: float, tau_stdev_player_gate_attn: float,
         dropout_player_gate_attn: float,
         num_mlps_player_post_gate_attn_mlp: int,
         dim_start_player_post_gate_attn_mlp: int,
@@ -58,7 +69,8 @@ class Encoder(nn.Module):
         dim_end_rnn_tm: int, dim_end_rnn_op: int,
         num_layers_rnn_tm: int, num_layers_rnn_op: int,
         dropout_rnn_tm: float, dropout_rnn_op: float,
-        dim_embedding_rnn: int,
+        tau_softmax: float,
+        dim_embedding_softmax: int,
         num_mlps_player_pre_fusion_mlp: int,
         dim_start_player_pre_fusion_mlp: int,
         dim_end_player_pre_fusion_mlp: int,
@@ -74,6 +86,7 @@ class Encoder(nn.Module):
         backwards: bool
     ) -> None:
         super().__init__()
+        self.local_temperature = False
 
         self.checkpoints = True
 
@@ -85,6 +98,8 @@ class Encoder(nn.Module):
 
         assert isinstance(trajectory_length, int) and trajectory_length > 3
         self.trajectory_length = trajectory_length
+
+        self.register_buffer("max_delta", torch.tensor(max_deltas))
 
         lags = tuple([round(lag_s * fps) for lag_s in cat] for cat in lags)
 
@@ -160,17 +175,17 @@ class Encoder(nn.Module):
         })
 
         if dim_end_player_initial_proj != dim_start_player_pre_attn_mlp:
-            self.player_pre_attn_mlp_projs = nn.ModuleDict({
-                k: nn.ModuleDict({
+            self.player_pre_attn_mlp_projs = {
+                k: {
                     s: LLinear(
                         dim_start=dim_end_player_initial_proj,
                         dim_end=dim_start_player_pre_attn_mlp,
                         pow_iters=pow_iters
                     )
                     for s in self.player_feature_slices
-                })
+                }
                 for k in self.player_keys
-            })
+            }
         else:
             self.player_pre_attn_mlp_projs = nn.ModuleDict({
                 k: nn.ModuleDict({
@@ -216,7 +231,7 @@ class Encoder(nn.Module):
         })
 
         player_pre_attn_proj_args = dict(
-            type_norm="layer",
+            type_norm="rms",
             dim_start=dim_end_player_pre_attn_mlp,
             dim_middle=dim_middle_player_attn,
             dim_end=dim_middle_player_attn,
@@ -234,6 +249,8 @@ class Encoder(nn.Module):
         player_attn_args = dict(
             dim_embedding=dim_middle_player_attn,
             num_heads=num_heads_player_attn,
+            tau=tau_player_attn,
+            tau_stdev=tau_stdev_player_attn,
             dropout=dropout_player_attn,
             pow_iters=pow_iters
         )
@@ -245,35 +262,17 @@ class Encoder(nn.Module):
             for k in self.player_keys
         })
 
+        player_post_attn_proj_args = dict(
+            type_norm="rms",
+            dim_start=dim_middle_player_attn,
+            dim_middle=dim_middle_player_attn,
+            dim_end=dim_start_player_post_attn_mlp,
+            biases=(False, False), norm_bias=False,
+            pow_iters=pow_iters
+        )
         self.player_post_attn_projs = nn.ModuleDict({
             k: nn.ModuleDict({
-                s: LLinear(
-                    dim_start=dim_middle_player_attn,
-                    dim_end=dim_start_player_post_attn_mlp,
-                    pow_iters=pow_iters
-                )
-                for s in self.player_feature_slices
-            })
-            for k in self.player_keys
-        })
-        self.player_attn_scales = nn.ModuleDict({
-            k: nn.ParameterDict({
-                s: nn.Parameter(
-                    torch.full((dim_start_player_post_attn_mlp,), 0.1))
-                for s in self.player_feature_slices
-            })
-            for k in self.player_keys
-        })
-
-        attn_res_same = \
-            dim_end_player_pre_attn_mlp == dim_start_player_post_attn_mlp
-        self.player_attn_res_projs = nn.ModuleDict({
-            k: nn.ModuleDict({
-                s: nn.Identity() if attn_res_same else LLinear(
-                    dim_start=dim_end_player_pre_attn_mlp,
-                    dim_end=dim_start_player_post_attn_mlp,
-                    pow_iters=pow_iters
-                )
+                s: Normalizer(**player_post_attn_proj_args)
                 for s in self.player_feature_slices
             })
             for k in self.player_keys
@@ -420,7 +419,7 @@ class Encoder(nn.Module):
         })
 
         player_pre_gate_attn_proj_args = dict(
-            type_norm="layer",
+            type_norm="rms",
             dim_start=dim_end_player_pre_gate_attn_mlp,
             dim_middle=dim_middle_player_gate_attn,
             dim_end=dim_middle_player_gate_attn,
@@ -444,6 +443,8 @@ class Encoder(nn.Module):
         player_gate_attn_args = dict(
             dim_embedding=dim_middle_player_gate_attn,
             num_heads=num_heads_player_gate_attn,
+            tau=tau_player_gate_attn,
+            tau_stdev=tau_stdev_player_gate_attn,
             dropout=dropout_player_gate_attn,
             pow_iters=pow_iters
         )
@@ -452,30 +453,16 @@ class Encoder(nn.Module):
             for k in self.player_keys
         })
 
-        self.player_post_gate_attn_projs = nn.ModuleDict({
-            k: LLinear(
-                dim_start=dim_middle_player_gate_attn,
-                dim_end=dim_start_player_post_gate_attn_mlp,
-                pow_iters=pow_iters
-            )
-            for k in self.player_keys
-        })
-        self.player_gate_attn_scales = nn.ParameterDict({
-            k: nn.Parameter(
-                torch.full((dim_start_player_post_gate_attn_mlp,), 0.1))
-            for k in self.player_keys
-        })
-
-        gate_attn_res_same = (
-            dim_end_player_pre_gate_attn_mlp ==
-            dim_start_player_post_gate_attn_mlp
+        player_post_gate_attn_proj_args = dict(
+            type_norm="rms",
+            dim_start=dim_middle_player_gate_attn,
+            dim_middle=dim_middle_player_gate_attn,
+            dim_end=dim_start_player_post_gate_attn_mlp,
+            biases=(False, False), norm_bias=False,
+            pow_iters=pow_iters
         )
-        self.player_gate_attn_res_projs = nn.ModuleDict({
-            k: nn.Identity() if gate_attn_res_same else LLinear(
-                dim_start=dim_end_player_pre_gate_attn_mlp,
-                dim_end=dim_start_player_post_gate_attn_mlp,
-                pow_iters=pow_iters
-            )
+        self.player_post_gate_attn_projs = nn.ModuleDict({
+            k: Normalizer(**player_post_gate_attn_proj_args)
             for k in self.player_keys
         })
 
@@ -564,8 +551,8 @@ class Encoder(nn.Module):
 
         player_post_rnn_proj_args = dict(
             type_norm="rms",
-            dim_middle=dim_embedding_rnn,
-            dim_end=dim_embedding_rnn,
+            dim_middle=dim_embedding_softmax,
+            dim_end=dim_embedding_softmax,
             biases=(False, False), norm_bias=False,
             pow_iters=pow_iters
         )
@@ -584,15 +571,26 @@ class Encoder(nn.Module):
         self.player_post_rnn_projs = nn.ModuleDict(
             (player_post_rnn_projs_tm | player_post_rnn_projs_op))
 
-        if dim_embedding_rnn != dim_start_player_pre_fusion_mlp:
-            self.player_pre_fusion_mlp_projs = nn.ModuleDict({
+        self.player_softmax_softmaxes = nn.ModuleDict({
+            k: nn.Softmax(dim=0) for k in self.player_keys_d.keys()
+        })
+        self.tau_softmax = tau_softmax
+        self.player_softmax_scales = nn.ParameterDict({
+            k: nn.Parameter(torch.zeros(1)) for k in self.player_keys_d.keys()
+        })
+        self.player_softmax_mixes = nn.ParameterDict({
+            k: nn.Parameter(torch.zeros(1)) for k in self.player_keys_d.keys()
+        })
+
+        if dim_embedding_softmax != dim_start_player_pre_fusion_mlp:
+            self.player_pre_fusion_mlp_projs = {
                 k: LLinear(
-                    dim_start=dim_embedding_rnn,
+                    dim_start=dim_embedding_softmax,
                     dim_end=dim_start_player_pre_fusion_mlp,
                     pow_iters=pow_iters
                 )
                 for k in self.player_keys_d.keys()
-            })
+            }
         else:
             self.player_pre_fusion_mlp_projs = nn.ModuleDict({
                 k: nn.Identity() for k in self.player_keys_d.keys()
@@ -636,33 +634,6 @@ class Encoder(nn.Module):
         self.player_fusion_projs = nn.ModuleDict({
             k: Normalizer(**player_fusion_proj_args)
             for k in self.player_keys_d.keys()
-        })
-
-        self.player_fusion_factor_projs = nn.ModuleDict({
-            k: LLinear(
-                dim_start=dim_end_player_fusion,
-                dim_end=dim_end_player_fusion,
-                pow_iters=pow_iters
-            )
-            for k in self.player_keys_d.keys()
-        })
-        self.player_fusion_cat_projs = nn.ModuleDict({
-            k: LLinear(
-                dim_start=2 * dim_end_player_fusion,
-                dim_end=dim_end_player_fusion,
-                pow_iters=pow_iters
-            )
-            for k in ["def", "off"]
-        })
-        self.player_fusion_factor_norm = nn.RMSNorm(
-            dim_end_player_fusion, eps=1e-3, elementwise_affine=False)
-        self.player_fusion_gammas = nn.ParameterDict({
-            k: nn.Parameter(torch.full((dim_end_player_fusion,), 0.1))
-            for k in ["def", "off"]
-        })
-        self.player_fusion_alphas = nn.ParameterDict({
-            k: nn.Parameter(torch.full((dim_end_player_fusion,), 0.1))
-            for k in ["def", "off"]
         })
 
         self.player_post_fusion_mlp_projs = nn.ModuleDict({
@@ -782,10 +753,6 @@ class Encoder(nn.Module):
                 pow_iters=pow_iters
             ),
         })
-        self.conditioning_h_scales = nn.ParameterDict({
-            k: nn.Parameter(torch.ones(dim_end_conditioning))
-            for k in ["def", "off"]
-        })
         self.tau_conditioning = nn.Parameter(torch.ones(1))
         with torch.no_grad():
             self.tau_conditioning.data.normal_(1.0, 0.01)
@@ -805,36 +772,23 @@ class Encoder(nn.Module):
 
     def apply_attention(self, v, k, s, spl):
         if spl:
-            norm = self.player_pre_attn_projs[k][s]
+            norm1 = self.player_pre_attn_projs[k][s]
             attn = self.player_attn_encs[k][s]
-            proj = self.player_post_attn_projs[k][s]
-            scale = self.player_attn_scales[k][s]
-            res = self.player_attn_res_projs[k][s]
+            norm2 = self.player_post_attn_projs[k][s]
         else:
-            norm = self.player_pre_gate_attn_projs[k]
+            norm1 = self.player_pre_gate_attn_projs[k]
             attn = self.player_gate_attn_encs[k]
-            proj = self.player_post_gate_attn_projs[k]
-            scale = self.player_gate_attn_scales[k]
-            res = self.player_gate_attn_res_projs[k]
-        xv = norm(v)
-        xv_shape = xv.shape
-        TBN, d = xv_shape
-        T = self.trajectory_length - 2
-        N = self.player_count * 2
+            norm2 = self.player_post_gate_attn_projs[k]
+        xv = norm1(v)
+        players = self.player_count
         if spl:
-            B = (TBN // T) // N
-            xx = xv.reshape(T*B, 2, N//2, d)
-            xq, xk = xx.unbind(dim=1)
-            vq = v.reshape(T*B, 2, N//2, -1)[:, 0].reshape(T*B*(N//2), -1)
+            xq, xk = xv.reshape(-1, 2, players, xv.shape[-1]).unbind(dim=1)
         else:
-            B = (TBN // T) // (N// 2)
-            xq = xk = xv.reshape(T*B, N//2, d)
-            vq = v
-        xq, xk = xq.transpose(0, 1), xk.transpose(0, 1)
-        a = attn(xq, xk, xk)
-        ar = a.transpose(0, 1).reshape(T*B*(N//2), -1)
-        aa = res(vq) + (scale * proj(ar))
-        return aa
+            xq = xk = xv.reshape(-1, players, xv.shape[-1])
+        queries = xq.transpose(0, 1)
+        keys = xk.transpose(0, 1)
+        a = attn(queries, keys, keys)
+        return norm2(a.transpose(0, 1).reshape(-1, a.shape[-1]))
     def apply_role_gate(self, d, k):
         avp = d["acceleration"] + d["velocity"] + d["position"]
         xy = d["x"] + d["y"]
@@ -845,45 +799,47 @@ class Encoder(nn.Module):
         gate = k_enc + torch.sigmoid(self.player_gate_scales[k](r_enc))
         return gate
     def apply_recurrent_aggregation(self, d, k):
-        kls = [kl for kl in d.keys() if k in kl]
-        if not self.backwards:  kls = kls[::-1]
-        xc = torch.stack([d[kl] for kl in kls], dim=0).contiguous()
+        xc = torch.stack(
+            [d[kl] for kl in d.keys() if k in kl], dim=0
+        ).contiguous()
+        xc_shape = xc.shape
+        L, NTB, d = xc_shape
         zx, _ = self.player_rnns[k](xc)
-        zf = self.player_post_rnn_projs[k](zx[-1])
+        zr1 = zx.reshape(L * NTB, -1)
+        zl = self.player_post_rnn_projs[k](zr1)
+        zr2 = zl.reshape(L, NTB, -1)
+        zt = (1.0 + (
+            torch.sigmoid(torch.tensor(self.tau_softmax)) *
+            torch.sigmoid(self.player_softmax_scales[k])
+        ))
+        zv = zr2 / zt
+        zd = self.player_softmax_softmaxes[k](zv)
+        zp = (
+            ((1 - torch.sigmoid(self.player_softmax_mixes[k])) * zd) +
+            (torch.sigmoid(self.player_softmax_mixes[k]) / zd.size(0))
+        )
+        zf = (zv * zp).sum(dim=0)
         return zf
     def apply_product(self, d, k):
         ktm, kop = f"{k}_tm", f"{k}_op"
-        ztm = self.player_fusion_projs[ktm](d[ktm])
-        zop = self.player_fusion_projs[kop](d[kop])
-        ztmh = self.player_fusion_factor_norm(
-            self.player_fusion_factor_projs[ktm](ztm))
-        zoph = self.player_fusion_factor_norm(
-            self.player_fusion_factor_projs[kop](zop))
-        ztmop = self.player_fusion_cat_projs[k](torch.cat([ztm, zop], dim=-1))
         z0 = (
-            ztm + (self.player_fusion_gammas[k] * (ztmh * zoph)) +
-            (self.player_fusion_alphas[k] * ztmop) + zop
+            (self.player_fusion_projs[ktm](d[ktm]) *
+            self.player_fusion_projs[kop](d[kop])) +
+            1e-6
         )
         z1 = self.player_post_fusion_blocks[k](z0)
         return z1
     def apply_global_conditioning(self, v, g, h, k):
         z_u = torch.sigmoid(self.conditioning_u[k](g))
         z_v = self.conditioning_v[k](v * z_u)
-        z_vn = torch.maximum(
-            torch.linalg.norm(v, dim=-1, keepdim=True),
-            1e-3 * torch.linalg.norm(g, dim=-1, keepdim=True).detach()
-        )
-        z_flr = 2.0 * torch.sigmoid((v.size(-1) / z_vn))
+        norm = (v.norm(dim=-1, keepdim=True).clamp_min(1e-8) if self.local_temperature
+                else torch.linalg.norm(v))
+        z_flr = 2.0 * torch.sigmoid(v.size(-1) / norm)
         z_tau = z_flr + (
             (2.0 - z_flr) * torch.sigmoid(self.tau_conditioning)
         )
         z_w2 = self.conditioning_w2[k](torch.tanh(z_tau * z_v))
-        z_hn = torch.maximum(
-            torch.linalg.norm(h, dim=-1, keepdim=True),
-            1e-3 * torch.linalg.norm(g, dim=-1, keepdim=True).detach()
-        )
-        z_h = self.conditioning_h_scales[k] * (h * (z_vn / z_hn).detach())
-        z = v + z_h + z_w2
+        z = v + h + z_w2
         return z
 
     def block_1(self, x, s, k):
@@ -936,12 +892,11 @@ class Encoder(nn.Module):
         assert N == (self.player_count * 2)
 
         T -= 1
-        x_play = x[1, :, 0, :global_dim-1].clone().detach()
-        x_len = x[1, :, 0, global_dim-1].clone().detach()
+        x_play = x[1, :, 0, play_context_slice].clone().detach()
+        x_len = x[1, :, 0, _PLAY_LENGTH].clone().detach()
         x_rest = x[1:, ..., global_dim:].clone().detach()
-        x_player = x_rest[..., :-2]
-        x_snap = \
-            x_rest[:, :, 0, player_tensor_indices["snap"][1]].clone().detach()
+        x_player = x_rest[..., :_PLAYER_FEATURE_COUNT]
+        x_snap = x_rest[:, :, 0, _POST_SNAP].clone().detach()
         x_snap = x_snap.unsqueeze(-1).reshape(-1, 1)
 
         e_play = self.play_enc(x_play)
@@ -969,14 +924,14 @@ class Encoder(nn.Module):
         z_w1 = self.conditioning_w1(z_g)
 
         if self.backwards:
-            x_rest[T-1, :, :N//2, -1] = 0
-            x_rest[T-1, :, N//2:, -2] = 0
+            x_rest[T-1, :, :N//2, _OFFENSE_FLAG] = 0
+            x_rest[T-1, :, N//2:, _DEFENSE_FLAG] = 0
 
         x_def = x_player[
-            (x_rest[..., -2] == 1)
+            (x_rest[..., _DEFENSE_FLAG] == 1)
         ].reshape(T, B, N//2, -1).clone().detach()
         x_off = x_player[
-            (x_rest[..., -1] == 1)
+            (x_rest[..., _OFFENSE_FLAG] == 1)
         ].reshape(T, B, N//2, -1).clone().detach()
 
         x_d = {}
@@ -992,7 +947,7 @@ class Encoder(nn.Module):
             if "op" in kx:  xd["other"] = xd["that"].clone()
             for lag_str in lags:
                 lag = int(lag_str[-4:])
-                x_lag = torch.zeros((lag, B, N//2, agent_dim-2)).to(x.device)
+                x_lag = torch.zeros((lag, B, N//2, _PLAYER_FEATURE_COUNT)).to(x.device)
                 if not self.backwards:
                     x_f_lag = torch.cat(
                         [x_lag.clone(), xd["other"][:T-lag, ...].clone()],
