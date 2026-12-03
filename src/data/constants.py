@@ -10,7 +10,9 @@ train_index, test_index = 15, 1
 x_field_min, x_field_max = 0, 100
 x_endzone_min, x_endzone_max = x_field_min - 10, x_field_max + 10
 
-y_mid, y_bnd = 0.000000, 26.666667
+field_half_width = 80 / 3
+field_scale = (x_field_max, field_half_width)
+y_mid, y_bnd = 0.000000, round(field_half_width, 6)
 y_hash = 23.583333 - y_bnd + y_mid
 
 num_games = 20
@@ -18,6 +20,9 @@ game_time = 4 * 15 * 60
 num_drives = game_time // 4
 
 max_play_frames = fps * 12 # current trajectory memory usage requires T < 400
+motion_steps = fps * 2
+motion_frames = motion_steps + 1  # Measured start plus generated frames.
+motion_rows = motion_frames + 2   # Native source and sink surround the physical frames.
 
 catg_idxs = [0, ]
 # catg_idxs = [0, 1, ]
@@ -113,8 +118,8 @@ state_mapping = {
     36: ("bool", "player_position_rb", False, True, "bernoulli"),
     37: ("bool", "player_position_te", False, True, "bernoulli"),
     38: ("bool", "player_position_wr", False, True, "bernoulli"),
-    39: ("bool", "player_post_snap", False, True, "bernoulli"),
-    40: ("bool", "player_pre_snap", False, True, "bernoulli"),
+    39: ("bool", "player_pre_snap", False, True, "bernoulli"),
+    40: ("bool", "player_post_snap", False, True, "bernoulli"),
     41: ("float", "player_vx", -1.0, +1.0, "normal"),
     42: ("float", "player_vy", -1.0, +1.0, "normal"),
     43: ("float", "player_x", -0.2, +1.2, "uniform"),
@@ -123,6 +128,9 @@ state_mapping = {
     46: ("bool", "player_defense", False, True, "bernoulli"),
     47: ("bool", "player_offense", False, True, "bernoulli"),
 }
+
+native_role_names = tuple(spec[1].removeprefix("player_position_").upper()
+                          for spec in state_mapping.values() if spec[1].startswith("player_position_"))
 
 season_count = 1
 match_count = 15

@@ -3,10 +3,18 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ai.constants import action_dim, player_state_slice, state_dim, state_index
+from common.constants import all_players, fps, team_players
+from data.constants import field_scale, motion_frames, motion_rows, native_role_names
+
 
 # These are the analysis cohort's role codes. Native one-hot columns use another order.
-QB, WR, TE, RB, OL, DB, LB, DL, NA = range(9)
-NATIVE_TO_COHORT = np.array([DB, DL, LB, NA, OL, QB, RB, TE, WR])
+COHORT_ROLES = ("QB", "WR", "TE", "RB", "OL", "DB", "LB", "DL", "NA")
+QB, WR, TE, RB, OL, DB, LB, DL, NA = range(len(COHORT_ROLES))
+NATIVE_TO_COHORT = np.array([COHORT_ROLES.index(role) for role in native_role_names])
+POST_SNAP = state_index["player_post_snap"]
+POSITION = player_state_slice("position")
+ROLE = player_state_slice("role")
 FEATURES = (
     "OL_DL_gap_early", "OL_DL_gap_late", "OL_same_DL",
     "WR_TE_DB_gap_early", "WR_TE_DB_gap_late",
@@ -16,30 +24,32 @@ GROUPS = (slice(0, 3), slice(3, 5), slice(5, 8))
 
 
 def _geometry(path, roles):
-    if path.shape != (61, 22, 2) or roles.shape != (22,):
-        raise ValueError("Expected one 61-frame path in yards and 22 role codes.")
-    if not np.isfinite(path).all() or not np.isin(roles, np.arange(9)).all():
+    if path.shape != (motion_frames, all_players, action_dim) or roles.shape != (all_players,):
+        raise ValueError(f"Expected one {motion_frames}-frame path in yards and {all_players} role codes.")
+    if not np.isfinite(path).all() or not np.isin(roles, np.arange(len(COHORT_ROLES))).all():
         raise ValueError("Expected finite coordinates and known role codes.")
     # The source orders defense first. Side masks also exclude any malformed cross-team label.
-    offense = np.arange(22) >= 11
+    offense = np.arange(all_players) >= team_players
     linemen = offense & (roles == OL)
     receivers = offense & np.isin(roles, (WR, TE))
     line = ~offense & (roles == DL)
     backs = ~offense & (roles == DB)
     output = np.full(len(FEATURES), np.nan)
     # Sample spacing at 1/3-second intervals; use identity at one and two seconds.
-    checkpoints = path[10::10]
+    checkpoint_steps = fps // 3
+    checkpoints = path[checkpoint_steps::checkpoint_steps]
+    early_count = fps // checkpoint_steps
     for source, target, start in ((linemen, line, 0), (receivers, backs, 3)):
         if source.any() and target.any():
             relative = checkpoints[:, source, None] - checkpoints[:, None, target]
             distance = np.linalg.norm(relative, axis=-1)
             gaps = distance.min(axis=-1)
-            output[start:start + 2] = [gaps[:3].mean(), gaps[3:].mean()]
+            output[start:start + 2] = [gaps[:early_count].mean(), gaps[early_count:].mean()]
             if start == 0:
                 nearest = distance.argmin(axis=-1)
-                output[2] = (nearest[2] == nearest[-1]).mean()
+                output[2] = (nearest[early_count - 1] == nearest[-1]).mean()
     # A stationary player could maintain realistic spacing by staying motionless.
-    travel = np.linalg.norm(np.diff(path[::10], axis=0), axis=-1).sum(axis=0)
+    travel = np.linalg.norm(np.diff(path[::checkpoint_steps], axis=0), axis=-1).sum(axis=0)
     for j, mask in enumerate((linemen, receivers, backs), start=5):
         if mask.any():
             output[j] = travel[mask].mean()
@@ -50,7 +60,7 @@ def features(paths_yards, roles):
     paths = np.asarray(paths_yards, dtype=float)
     if paths.ndim == 3:
         paths = paths[None]
-    roles = np.broadcast_to(roles, (len(paths), 22))
+    roles = np.broadcast_to(roles, (len(paths), all_players))
     return np.stack([_geometry(x, r) for x, r in zip(paths, roles)])
 
 
@@ -99,10 +109,11 @@ class RolePathReward:
         states = np.asarray(states)
         if states.ndim == 3:
             states = states[None]
-        if states.shape[1:] != (63, 22, 48):
-            raise ValueError("Expected native [batch, 63, 22, 48] source-to-sink windows.")
-        if not (states[:, 1:62, :, 40] > .5).all():
-            raise ValueError("Role reward requires 61 genuine post-snap positions.")
-        roles = NATIVE_TO_COHORT[states[:, 1, :, 30:39].argmax(axis=-1)]
-        positions = states[:, 1:62, :, 43:45] * [100., 80. / 3.]
+        if states.shape[1:] != (motion_rows, all_players, state_dim):
+            raise ValueError(f"Expected native [batch, {motion_rows}, {all_players}, {state_dim}] source-to-sink windows.")
+        physical_states = states[:, 1:-1]
+        if not (physical_states[..., POST_SNAP] > .5).all():
+            raise ValueError(f"Role reward requires {motion_frames} genuine post-snap positions.")
+        roles = NATIVE_TO_COHORT[physical_states[:, 0, :, ROLE].argmax(axis=-1)]
+        positions = physical_states[..., POSITION] * field_scale
         return self.score(positions, roles)

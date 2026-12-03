@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football GFlowNet playback</title>
+<style>
+  :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+  body { margin: 0; }
+  main { margin: auto; max-width: 60rem; }
+  .controls, .timeline { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem .9rem; margin: .3rem 0 .65rem; }
+  label { display: grid; gap: .2rem; }
+  select, button { font: inherit; padding: .25rem .35rem; }
+  figure { margin: 0 0 .45rem; }
+  figcaption { font-style: italic; margin: 0 0 .1rem; }
+  figure + figure figcaption { text-align: right; }
+  .field { position: relative; width: 100%; }
+  .field img, .field svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .timeline label { flex: 1 1 9rem; }
+  #step { width: 100%; margin: 0; }
+  #time { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+</style>
+<main>
+  <p id="situation" aria-live="polite" hidden></p>
+  <div class="controls">
+    <label id="play-picker" hidden>Play<select id="play"></select></label>
+    <label id="model-picker" hidden>Model<select id="model"></select></label>
+    <label id="draw-picker" hidden>Sample<select id="draw"></select></label>
+    <label>Player<select id="player"></select></label>
+  </div>
+  <figure><figcaption></figcaption><div class="field"></div></figure>
+  <figure><figcaption></figcaption><div class="field"></div></figure>
+  <div class="timeline">
+    <button id="toggle" type="button">Play</button>
+    <label>Step<input id="step" type="range" min="0" step="1" value="0"></label>
+    <output id="time" for="step"></output>
+  </div>
+  <div id="status" role="status"></div>
+</main>
+<script type="application/json" id="motion-data">@@MOTION_DATA@@</script>
+@@MOTION_ADAPTER@@
+<script>
+  "use strict";
+  const get = id => document.getElementById(id);
+  const data = JSON.parse(get("motion-data").textContent);
+  const { field, fps, steps, colors, team } = data;
+  const play = get("play"), model = get("model"), draw = get("draw"), player = get("player");
+  const toggle = get("toggle"), step = get("step"), time = get("time");
+  step.max = steps;
+  const optionList = (select, labels) => select.replaceChildren(
+    ...labels.map((label, index) => new Option(label, index)));
+  optionList(play, data.plays.map(record => record.label));
+  optionList(model, data.arms);
+  play.value = data.initial;
+  get("play-picker").hidden = data.plays.length < 2;
+  get("model-picker").hidden = data.arms.length < 2;
+  document.querySelectorAll("figcaption").forEach((caption, i) => { caption.textContent = data.panels[i]; });
+
+  const svg = (tag, attrs) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+    return element;
+  };
+  const x = value => (value - field.x[0]) * field.w / (field.x[1] - field.x[0]);
+  const y = value => (value - field.y[1]) * field.h / (field.y[0] - field.y[1]);
+  const boards = [...document.querySelectorAll(".field")].map(board => {
+    board.style.aspectRatio = `${field.w} / ${field.h}`;
+    const image = document.createElement("img");
+    image.alt = "";
+    image.src = "data:image/svg+xml;base64," + field.image;
+    image.width = field.w;
+    image.height = field.h;
+    const overlay = svg("svg", { viewBox: `0 0 ${field.w} ${field.h}`, "aria-hidden": "true" });
+    const snap = svg("line", { y1: 0, y2: field.h, stroke: data.snapColor,
+      "stroke-width": field.linewidth, "stroke-dasharray": "5.55 2.4" });
+    overlay.append(snap);
+    const players = Array.from({ length: 2 * team }, (_, i) => {
+      const color = colors[i < team ? 0 : 1];
+      return [svg("polyline", { fill: "none", stroke: color, "stroke-linejoin": "round" }),
+              svg("circle", { r: field.radius, fill: color })];
+    });
+    overlay.append(...players.map(([trail]) => trail), ...players.map(([, dot]) => dot));
+    board.append(image, overlay);
+    return { snap, players, overlay };
+  });
+
+  function decode(encoded) {
+    const bytes = Uint8Array.from(atob(encoded), byte => byte.charCodeAt(0));
+    const view = new DataView(bytes.buffer);
+    return Int16Array.from({ length: bytes.length / 2 }, (_, i) => view.getInt16(i * 2, true));
+  }
+
+  let observed, generated, recordData, request;
+  const stride = (steps + 1) * 2 * team * 2;
+
+  function paint() {
+    const frame = Number(step.value), focus = Number(player.value) - 1;
+    time.textContent = `${frame}/${steps} · ${(frame / fps).toFixed(2)} s`;
+    const offset = Number(draw.value) * stride;
+    boards.forEach(({ players, overlay }, board) => {
+      const values = board ? generated : observed;
+      overlay.toggleAttribute("hidden", !values);
+      if (!values) return;
+      const start = board ? offset : 0;
+      players.forEach(([trail, dot], index) => {
+        const points = [];
+        for (let t = 0; t <= frame; t++) {
+          const i = start + (t * 2 * team + index) * 2;
+          points.push([x(values[i] / 100), y(values[i + 1] / 100)]);
+        }
+        const [cx, cy] = points[frame];
+        const active = focus < 0 || focus === index;
+        trail.setAttribute("points", points.map(pair => pair.join(",")).join(" "));
+        trail.setAttribute("opacity", active ? 1 : .23);
+        trail.setAttribute("stroke-width", focus === index ? 1.7 : 1);
+        dot.setAttribute("opacity", active ? 1 : .28);
+        dot.setAttribute("cx", cx);
+        dot.setAttribute("cy", cy);
+      });
+    });
+  }
+
+  function chooseModel() {
+    const count = data.counts[model.value];
+    const previousDraw = Number(draw.value) || 0;
+    optionList(draw, Array.from({ length: count }, (_, i) => i + 1));
+    draw.value = Math.min(previousDraw, count - 1);
+    get("draw-picker").hidden = count < 2;
+    generated = decode(recordData.draws[model.value]);
+    paint();
+  }
+
+  async function choosePlay() {
+    const record = data.plays[play.value];
+    request?.abort();
+    const controller = new AbortController();
+    request = controller;
+    const status = get("status");
+    const situation = get("situation");
+    situation.hidden = true;
+    const controls = [model, draw, player, step, toggle];
+    try {
+      let source = record;
+      if (record.file) {
+        for (const control of controls) control.disabled = true;
+        for (const { overlay } of boards) overlay.setAttribute("hidden", "");
+        status.textContent = "Loading play…";
+        const response = await fetch(record.file, { signal: controller.signal });
+        if (!response.ok) throw new Error("Play data unavailable");
+        source = await response.json();
+      }
+      if (typeof window.loadMotionPlay === "function") {
+        source = await window.loadMotionPlay(record, source, controller.signal);
+      }
+      if (controller.signal.aborted) return;
+      recordData = source;
+      situation.textContent = source.situation || "";
+      situation.hidden = !source.situation;
+      optionList(player, record.players);
+      observed = source.truth ? decode(source.truth) : null;
+      for (const { snap } of boards) {
+        const line = source.snap ?? record.snap;
+        snap.setAttribute("visibility", Number.isFinite(line) ? "visible" : "hidden");
+        if (Number.isFinite(line)) {
+          snap.setAttribute("x1", x(line));
+          snap.setAttribute("x2", x(line));
+        }
+      }
+      chooseModel();
+      for (const control of controls) control.disabled = false;
+      status.textContent = source.warning || "";
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      for (const control of controls) control.disabled = true;
+      status.textContent = "Could not load this play. Choose another play or reload to try again.";
+    }
+  }
+
+  let timer;
+  function pause() {
+    clearInterval(timer);
+    timer = undefined;
+    toggle.textContent = "Play";
+  }
+
+  toggle.addEventListener("click", () => {
+    if (timer !== undefined) {
+      pause();
+      return;
+    }
+    if (Number(step.value) === steps) {
+      step.value = 0;
+      paint();
+    }
+    toggle.textContent = "Pause";
+    timer = setInterval(() => {
+      step.value = Number(step.value) + 1;
+      paint();
+      if (Number(step.value) === steps) pause();
+    }, 1000 / fps);
+  });
+  for (const control of [draw, player]) control.addEventListener("change", paint);
+  step.addEventListener("input", () => { pause(); paint(); });
+  play.addEventListener("change", () => { pause(); step.value = 0; choosePlay(); });
+  model.addEventListener("change", chooseModel);
+  choosePlay();
+</script>
+</html>

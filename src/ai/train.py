@@ -28,7 +28,7 @@ def initialize_model(
     env: PlayEnv,
     fwd_model: Estimator, bwd_model: Estimator,
     learning_rate: float, weight_decay_rate: float,
-    model_device: torch.device
+    model_device: torch.device, log_z: dtyp | None = None
 ) -> tuple[GFlowNet, Estimator, Estimator, torch.optim.Optimizer]:
 
     p_f_model = fwd_model.to(model_device)
@@ -39,7 +39,8 @@ def initialize_model(
     if isinstance(p_f_model, ResearchPF):
         from ai.motion_training import MotionBalance
         balance_class = MotionBalance
-    gf_net = balance_class(pf=p_f_model, pb=p_b_model, logZ=env.log_z)
+    gf_net = balance_class(pf=p_f_model, pb=p_b_model,
+                           logZ=env.log_z if log_z is None else log_z)
 
     pf_params = list(p_f_model.parameters())
     pb_params = list(p_b_model.parameters()) if p_b_model is not None else []
@@ -99,12 +100,17 @@ def train_model(
     if research:
         from ai.motion_training import prepare_training
         prepare_training(env, env_val, p_f, p_b, fit_containers=ctrs)
+    total_reward = sum(
+        container.rewards[container.is_terminal.bool()].sum().item()
+        for container in ctrs
+    )
+    log_z = dtyp(np.log(total_reward + 1e-12))
     dataset = OfflineTrajectoryDataset(ctrs)
 
     gfn, pf, pb, opti = initialize_model(
         env=env, fwd_model=p_f, bwd_model=p_b,
         learning_rate=lr, weight_decay_rate=wdr,
-        model_device=training_device
+        model_device=training_device, log_z=log_z
     )
     if optm is not None:  opti = optm
 
@@ -243,8 +249,8 @@ def train_model(
         gfn.pf.load_state_dict(best_state[0])
         if gfn.pb is not None:  gfn.pb.load_state_dict(best_state[1])
 
-    if return_aux:  return (env.log_z, gfn.pf, gfn.pb, opti, best_val_loss)
-    else:  return (env.log_z, gfn.pf, best_val_loss)
+    if return_aux:  return (log_z, gfn.pf, gfn.pb, opti, best_val_loss)
+    else:  return (log_z, gfn.pf, best_val_loss)
 
 def train_bagged_model(
     bag_count: int, validation_ratio: float,

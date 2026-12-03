@@ -1,20 +1,22 @@
 
 from matplotlib.axes import Axes
-from matplotlib.collections import PathCollection
 import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider
 import numpy as np
-import seaborn as sns
-import torch
 
-from common.constants import all_players, fps, screen_mode, team_players
-from common.dirs import assets_dir, output_dir
+from common.constants import screen_mode
 from data.constants import (
     x_field_max, x_field_min, x_endzone_max, x_endzone_min,
-    y_bnd, y_hash, y_mid
+    y_bnd, y_hash
 )
 from visualization.constants import clr, fig_x, fig_y
+
+
+TEAM_COLORS = ("#0000FF", "#FFA500")
+SNAP_COLOR = "#020402"
+MARKER_AREA = 30
+COMPARE_BOTTOM = 0.14
 
 
 def plot_field(ax: Axes) -> Axes:
@@ -125,6 +127,25 @@ def plot_init(split: bool=False) -> tuple[Axes, Axes] | Axes:
         plot_field(ax)
         return ax
 
+def _play_artists(ax, tups, snap_color):
+    xs_by_team, ys_by_team, (snap_x, _) = tups
+    ax.axvline(x=snap_x, color=snap_color, linestyle="--", zorder=8)
+    teams = []
+    for xs, ys, color in zip(xs_by_team, ys_by_team, TEAM_COLORS):
+        xs, ys = np.asarray(xs), np.asarray(ys)
+        trails = ax.plot(xs[1:2], ys[1:2], color=color, lw=1, zorder=8.5)
+        dots = ax.scatter(xs[1], ys[1], s=MARKER_AREA, c=color, zorder=9)
+        teams.append((xs, ys, trails, dots))
+
+    def update(frame):
+        for xs, ys, trails, dots in teams:
+            dots.set_offsets(np.c_[xs[frame], ys[frame]])
+            for index, trail in enumerate(trails):
+                trail.set_data(xs[1:frame + 1, index], ys[1:frame + 1, index])
+
+    return update
+
+
 def plot_play_1(
     ax: Axes | None,
     tups: tuple[tuple],
@@ -137,21 +158,10 @@ def plot_play_1(
     else:  fig.suptitle("generated")
     plt.subplots_adjust(bottom=0.1)
 
-    (xs0, xs1), (ys0, ys1), (sx, sy) = tups
-    x1, x2 = xs0[1], xs1[1]
-    y1, y2 = ys0[1], ys1[1]
-
-    vline = ax.axvline(x=sx, color="#008000", linestyle="--", zorder=8)
-    sc1 = ax.scatter(x1, y1, s=30, c="#0000FF", zorder=9)
-    sc2 = ax.scatter(x2, y2, s=30, c="#FFA500", zorder=9)
+    update_play = _play_artists(ax, tups, "#008000")
 
     def update(i):
-        ii = int(i)
-        iii = 1 if ii <= 0 else (max_t - 2 if ii >= max_t - 1 else ii)
-        x1, x2 = xs0[iii], xs1[iii]
-        y1, y2 = ys0[iii], ys1[iii]
-        sc1.set_offsets(np.c_[x1, y1])
-        sc2.set_offsets(np.c_[x2, y2])
+        update_play(max(1, min(int(i), max_t - 2)))
         fig.canvas.draw_idle()
 
     s_ax = fig.add_axes([0.155, 0.050, 0.720, 0.050]) # good enough
@@ -170,44 +180,21 @@ def plot_play_2(
     tups_r: tuple[tuple], tups_g: tuple[tuple],
     max_t: int, inc: int=1,
 ) -> tuple[tuple[Axes], Slider]:
-    if axs is None or axs[0] is None or axs[1] is None or axs == ():
+    if axs is None or len(axs) == 0 or axs[0] is None or axs[1] is None:
         axs = plot_init(split=True)
 
     fig = axs[0].figure
     axs[0].set_title("REAL", fontstyle="italic", loc="left")
     axs[1].set_title("GENERATED", fontstyle="italic", loc="right")
-    plt.subplots_adjust(bottom=0.14)
+    fig.subplots_adjust(bottom=COMPARE_BOTTOM)
 
-    (xs0r, xs1r), (ys0r, ys1r), (sxr, syr) = tups_r
-    x1r, x2r = xs0r[1], xs1r[1]
-    y1r, y2r = ys0r[1], ys1r[1]
-
-    (xs0g, xs1g), (ys0g, ys1g), (sxg, syg) = tups_g
-    x1g, x2g = xs0g[1], xs1g[1]
-    y1g, y2g = ys0g[1], ys1g[1]
-
-    vlinr = axs[0].axvline(x=sxr, color="#020402", linestyle="--", zorder=8)
-    sc1r = axs[0].scatter(x1r, y1r, s=30, c="#0000FF", zorder=9)
-    sc2r = axs[0].scatter(x2r, y2r, s=30, c="#FFA500", zorder=9)
-
-    vling = axs[1].axvline(x=sxg, color="#020402", linestyle="--", zorder=8)
-    sc1g = axs[1].scatter(x1g, y1g, s=30, c="#0000FF", zorder=9)
-    sc2g = axs[1].scatter(x2g, y2g, s=30, c="#FFA500", zorder=9)
+    update_real = _play_artists(axs[0], tups_r, SNAP_COLOR)
+    update_generated = _play_artists(axs[1], tups_g, SNAP_COLOR)
 
     def update(i):
-        ii = int(i)
-        iii = 1 if ii <= 0 else (max_t - 2 if ii >= max_t - 1 else ii)
-
-        x1r, x2r = xs0r[iii], xs1r[iii]
-        y1r, y2r = ys0r[iii], ys1r[iii]
-        sc1r.set_offsets(np.c_[x1r, y1r])
-        sc2r.set_offsets(np.c_[x2r, y2r])
-
-        x1g, x2g = xs0g[iii], xs1g[iii]
-        y1g, y2g = ys0g[iii], ys1g[iii]
-        sc1g.set_offsets(np.c_[x1g, y1g])
-        sc2g.set_offsets(np.c_[x2g, y2g])
-
+        frame = max(1, min(int(i), max_t - 2))
+        update_real(frame)
+        update_generated(frame)
         fig.canvas.draw_idle()
 
     s_ax = fig.add_axes([0.155, 0.050, 0.720, 0.050]) # good enough

@@ -2,15 +2,19 @@
 
 This is a research revision of the original model at `11693016fd6c3fc850b9fe353de8e4de912093cb`. From one observed post-snap frame, the forward policy samples 60 consecutive movements for each of the 22 players. Every new frame uses the positions and velocities produced by the last draw. The original project author designed the lagged player encoder, bounded attention, global conditioning, latent SDE and football GFlowNet. Codex implemented the experimental repairs, training changes and evaluation.
 
+## Whole-game development split
+
+The [data and training audit](research/season-audit.md) documents the 2018 dataset and missing-player checks. The new split contains 160 training plays from ten games, 28 validation plays from two games and 25 test plays from three games. The earlier local research bundle described below uses a different split. The native slider and standalone HTML export both support player trails.
+
 ## Run a trained play
 
-In the local research bundle, use the existing project Python environment and run the following command from this directory. The slider shows the recorded play above one sampled play. Vary `--seed` for another draw and `--play` to select a different starting formation.
+In the local research bundle, use the existing project Python environment and run the following command from this directory. The viewer shows the recorded play above the selected GFlowNet sample. The step slider runs from the observed starting position through 60 movements. Select a player to highlight that player's trail in both panels. Vary `--seed` to change the draws, `--draws` to change the number of samples (four by default), and `--play` to select a different starting formation.
 
 ```powershell
 python src/pipeline.py --motion-preview research/gfn_60.pt --starts research/starts_2018.npz --play 0 --seed 31
 ```
 
-The same arguments work with `src/main.py` and its Run button. For headless playback, add `--save-sample play.npz`. The presentation sliders in the accompanying evaluation include four original draws per starting formation with player trails.
+The same arguments work with `src/main.py` and its Run button. Add `--save-html play.html` for a standalone browser viewer on the same field. Add `--save-sample play.npz` to write one draw as an archive.
 
 ## Fit the model
 

@@ -19,6 +19,9 @@ from gflownet.preprocessors import Preprocessor
 from gflownet.states import States
 
 
+MOTION_OBSERVED_COLUMNS = [f"motion_observed-{i:02d}" for i in range(1, shape_players + 1)]
+
+
 class PlayStates(States):
     state_shape = (shape_players, state_dim)
     s0 = torch.full(state_shape, fstv).to(class_device).float()
@@ -171,7 +174,8 @@ class PlayContainer(Container):
         self, states: PlayStates, actions: PlayActions,
         rewards: torch.Tensor, padding_mask: torch.Tensor,
         is_initial: torch.Tensor, is_terminal: torch.Tensor,
-        test_mask: torch.Tensor, play_index: torch.Tensor
+        test_mask: torch.Tensor, play_index: torch.Tensor,
+        motion_observed: torch.Tensor | None = None,
     ) -> None:
         self.states = states
         self.actions = actions
@@ -181,6 +185,7 @@ class PlayContainer(Container):
         self.is_terminal = is_terminal
         self.test_mask = test_mask
         self.play_index = play_index
+        self.motion_observed = motion_observed
 
     def __len__(self) -> int:
 
@@ -195,7 +200,8 @@ class PlayContainer(Container):
             self.states[idx], self.actions[idx], self.rewards[idx],
             self.padding_mask[idx],
             self.is_initial[idx], self.is_terminal[idx],
-            self.test_mask[idx], self.play_index[idx]
+            self.test_mask[idx], self.play_index[idx],
+            None if self.motion_observed is None else self.motion_observed[idx],
         )
 
     def log_rewards(self) -> torch.Tensor:
@@ -233,6 +239,11 @@ class PlayEnv(Env):
         total_reward = dtyp(0.0)
         c = -1
         for df in dfs:
+            mask_columns = df.columns.intersection(MOTION_OBSERVED_COLUMNS)
+            if len(mask_columns) and len(mask_columns) != shape_players:
+                raise ValueError("Provide motion observation columns for all 22 players")
+            if len(mask_columns) and not df[MOTION_OBSERVED_COLUMNS].isin((0, 1)).all().all():
+                raise ValueError("Motion observation columns must be boolean")
             trjs = df.groupby(level=0, sort=False)
             for _, trj in trjs:
                 c += 1
@@ -245,7 +256,12 @@ class PlayEnv(Env):
                     is_initial=m[:, 2],
                     is_terminal=m[:, 3],
                     test_mask=m[:, 4],
-                    play_index=i
+                    play_index=i,
+                    motion_observed=(
+                        torch.as_tensor(trj[MOTION_OBSERVED_COLUMNS].to_numpy(dtype=bool),
+                                        device=class_device)
+                        if len(mask_columns) else None
+                    ),
                 )
                 total_reward += dtyp(
                     container.rewards[

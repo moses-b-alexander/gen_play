@@ -4,7 +4,9 @@ import torch.nn as nn
 import torch.utils.checkpoint as cp
 
 from ai.attender import Attender
-from ai.constants import agent_dim, global_dim, player_tensor_indices
+from ai.constants import (
+    global_dim, play_context_slice, player_features_slice, player_tensor_indices, state_index,
+)
 from ai.custom_linear import LLinear
 from ai.index_encoder import IndexEncoder
 from ai.mlp_encoder import MLPEncoder
@@ -14,6 +16,13 @@ from ai.player_normalizer import PlayerNormalizer
 from ai.timestep_encoder import TimestepEncoder
 from common.constants import fps
 from data.constants import max_deltas, shape_players
+
+
+_PLAY_LENGTH = state_index["play_true_length"]
+_POST_SNAP = state_index["player_post_snap"] - global_dim
+_DEFENSE_FLAG = state_index["player_defense"] - global_dim
+_OFFENSE_FLAG = state_index["player_offense"] - global_dim
+_PLAYER_FEATURE_COUNT = player_features_slice.stop - global_dim
 
 
 class Encoder(nn.Module):
@@ -884,12 +893,11 @@ class Encoder(nn.Module):
         assert N == (self.player_count * 2)
 
         T -= 1
-        x_play = x[1, :, 0, :global_dim-1].clone().detach()
-        x_len = x[1, :, 0, global_dim-1].clone().detach()
+        x_play = x[1, :, 0, play_context_slice].clone().detach()
+        x_len = x[1, :, 0, _PLAY_LENGTH].clone().detach()
         x_rest = x[1:, ..., global_dim:].clone().detach()
-        x_player = x_rest[..., :-2]
-        x_snap = \
-            x_rest[:, :, 0, player_tensor_indices["snap"][1]].clone().detach()
+        x_player = x_rest[..., :_PLAYER_FEATURE_COUNT]
+        x_snap = x_rest[:, :, 0, _POST_SNAP].clone().detach()
         x_snap = x_snap.unsqueeze(-1).reshape(-1, 1)
 
         e_play = self.play_enc(x_play)
@@ -917,14 +925,14 @@ class Encoder(nn.Module):
         z_w1 = self.conditioning_w1(z_g)
 
         if self.backwards:
-            x_rest[T-1, :, :N//2, -1] = 0
-            x_rest[T-1, :, N//2:, -2] = 0
+            x_rest[T-1, :, :N//2, _OFFENSE_FLAG] = 0
+            x_rest[T-1, :, N//2:, _DEFENSE_FLAG] = 0
 
         x_def = x_player[
-            (x_rest[..., -2] == 1)
+            (x_rest[..., _DEFENSE_FLAG] == 1)
         ].reshape(T, B, N//2, -1).clone().detach()
         x_off = x_player[
-            (x_rest[..., -1] == 1)
+            (x_rest[..., _OFFENSE_FLAG] == 1)
         ].reshape(T, B, N//2, -1).clone().detach()
 
         x_d = {}
@@ -940,7 +948,7 @@ class Encoder(nn.Module):
             if "op" in kx:  xd["other"] = xd["that"].clone()
             for lag_str in lags:
                 lag = int(lag_str[-4:])
-                x_lag = torch.zeros((lag, B, N//2, agent_dim-2)).to(x.device)
+                x_lag = torch.zeros((lag, B, N//2, _PLAYER_FEATURE_COUNT)).to(x.device)
                 if not self.backwards:
                     x_f_lag = torch.cat(
                         [x_lag.clone(), xd["other"][:T-lag, ...].clone()],

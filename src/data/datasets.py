@@ -8,6 +8,8 @@ from data.play_gfn import PlayContainer
 class OfflineTrajectoryDataset(Dataset):
     def __init__(self, containers: list[PlayContainer]) -> None:
         self.containers = containers
+        self.has_motion_mask = any(getattr(ctr, "motion_observed", None) is not None
+                                   for ctr in containers)
 
     def __len__(self) -> int:
         return len(self.containers)
@@ -18,6 +20,11 @@ class OfflineTrajectoryDataset(Dataset):
         actions = ctr.actions[~ctr.is_terminal.bool()].tensor.clone().detach()
         reward = ctr.rewards[ctr.is_terminal.bool()].sum()
 
+        if self.has_motion_mask:
+            observed = ctr.motion_observed
+            if observed is None:
+                observed = torch.ones_like(states[..., 0], dtype=torch.bool)
+            return (states, actions, reward, observed)
         return (states, actions, reward)
 
 class PairedOfflineTrajectoryDataset(Dataset):

@@ -1231,11 +1231,15 @@ def postprocess_df(
     df: pd.DataFrame,
     ci: list[int],
     mw: int,
-    ad: float, nc: int,
-    sn: bool, rs: float, rb: float,
-    msd: float, sxr: tuple[float, float], ctm: bool,
-    add_xrec:  bool=False, skip_reward: bool=False
+    ad: float=km_alpha_decay, nc: int=km_num_clusters,
+    sn: bool=False, rs: float=1.0, rb: float=1.0,
+    msd: float=1.0, sxr: tuple[float, float]=(0.0, 1.0), ctm: bool=False,
+    add_xrec: bool=False, skip_reward: bool=False,
+    *, fit_training_features: bool=False
 ) -> pd.DataFrame:
+    """Prepare plays for splitting, or fit features on an already isolated training cohort."""
+    if add_xrec and not fit_training_features:
+        raise ValueError("XRec fitting requires an already isolated training cohort")
     df = df.copy()
 
     empty_traj_ids = list(df.loc[
@@ -1256,7 +1260,16 @@ def postprocess_df(
 
     df = set_window(df, window_len=mw)
 
-    df = add_formation_feature(df, {"alpha_decay": ad, "num_clusters": nc})
+    df = slice_df(
+        df, max_score_diff=msd, snap_x_range=sxr, cut_two_min=ctm)
+
+    if fit_training_features:
+        df = add_formation_feature(df, {"alpha_decay": ad, "num_clusters": nc})
+    else:
+        # Pre-split preparation cannot fit cohort-wide statistics.
+        formation_columns = ["play_formation_distance", "play_formation_entropy"]
+        df[formation_columns] = col_types["float"](0.0)
+        df.loc[df.play_is_last == col_types["float"](1.0), formation_columns] = col_types["float"](lstv)
 
     if add_xrec:
         xgb_hps = dict(
@@ -1269,9 +1282,6 @@ def postprocess_df(
         df = set_reward(df, sn=sn, rs=rs, rb=rb, colname="play_yards_gained")
         if add_xrec:
             df = set_reward(df, sn=sn, rs=rs, rb=rb, colname="play_xrec")
-
-    df = slice_df(
-        df, max_score_diff=msd, snap_x_range=sxr, cut_two_min=ctm)
 
     df = df.drop(columns=["index"])
     df = df.copy()

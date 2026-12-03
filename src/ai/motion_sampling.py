@@ -2,7 +2,25 @@
 import random
 import numpy as np
 import torch
+from ai.constants import (
+    action_dim, formation_slice, global_dim, play_context_slice,
+    player_features_slice, player_state_slice, state_dim, state_index, state_slice,
+)
 from ai.research_policy import ResearchPF
+from common.constants import all_players, team_players
+from data.constants import field_scale, motion_frames, motion_rows, motion_steps
+
+
+_POST_SNAP = state_slice("player_post_snap")
+_PLAY_LENGTH = state_index["play_true_length"]
+_DEFENSE_FLAG = state_index["player_defense"]
+_OFFENSE_FLAG = state_index["player_offense"]
+_ACCELERATION = player_state_slice("acceleration")
+_VELOCITY = player_state_slice("velocity")
+_POSITION = player_state_slice("position")
+_LATERAL_POSITION = state_index["player_y"]
+_ABS_LATERAL_POSITION = state_index["player_yabs"]
+_TEAM_SLICES = (slice(0, team_players), slice(team_players, all_players))
 
 
 def single_time_encoding(model, history, t, eplay, eclock):
@@ -10,39 +28,44 @@ def single_time_encoding(model, history, t, eplay, eclock):
     enc = model.encoder
     state = history[-1]
     batch = len(state)
+
     def expand(x):
-        return x[:,None,:].expand(-1,11,-1)
-    snap = enc.snap_enc(state[:,0,40:41])
+        return x[:, None, :].expand(-1, team_players, -1)
+
+    snap = enc.snap_enc(state[:, 0, _POST_SNAP])
     context = [expand(eplay), expand(eclock[t])]
     if enc.include_idx:
-        indices = enc.index_enc(state[None, ..., 28:])
+        indices = enc.index_enc(state[None, ..., global_dim:])
         context.append(indices[None].expand(batch, -1, -1))
     context.append(expand(snap))
-    g = enc.global_conditioning_proj(torch.cat(context, dim=-1).reshape(batch * 11, -1))
+    g = enc.global_conditioning_proj(torch.cat(context, dim=-1).reshape(batch * team_players, -1))
     h = enc.conditioning_w1(g)
-    now = state[:,:,28:-2]
+    now = state[..., player_features_slice]
     z = {}
     for branch, keys in enc.player_keys_d.items():
         query_side = 0 if branch.startswith("def") else 1
         other_side = query_side if branch.endswith("tm") else 1-query_side
-        first = now[:,query_side*11:(query_side+1)*11]
+        first = now[:, _TEAM_SLICES[query_side]]
         for key in keys:
             lag = int(key[-4:])
-            other = (history[t-lag][:,other_side*11:(other_side+1)*11,28:-2]
+            other = (history[t - lag][:, _TEAM_SLICES[other_side], player_features_slice]
                      if t >= lag else torch.zeros_like(first))
-            full = torch.cat([first,other],dim=1).reshape(batch*22,-1)
+            full = torch.cat([first, other], dim=1).reshape(batch * all_players, -1)
             features = {}
             for fs in enc.player_feature_slices:
                 initial = enc.player_initial_projs[key][fs](full)
                 features[fs] = enc.block_1(initial,fs,key)
             z[key] = enc.block_2(features,key)
     groups = {key:enc.block_3(z,key) for key in enc.player_keys_d}
-    return torch.stack([enc.post_conditioning_projs[side](enc.block_4(groups,g,h,side)).reshape(batch,11,-1)
-                        for side in ("def","off")])
+    return torch.stack([
+        enc.post_conditioning_projs[side](enc.block_4(groups, g, h, side))
+        .reshape(batch, team_players, -1)
+        for side in ("def", "off")
+    ])
 
 
 def decoder_heads(decoder, z):
-    # z is side x batch x 11 x embedding; native decoder embeds the field
+    # z is side x batch x team players x embedding. The native decoder embeds the field
     # and player axes in its trajectory-length-dependent reshape.
     mu, sigma = [], []
     for side, part in zip(("def","off"),z):
@@ -72,25 +95,27 @@ def sample(model, anchors, draws=4, seed=2063, prior_only=False, batch=4,
     """Use matched group/step innovations; preserve batch and order for paired comparisons."""
     device=next(model.parameters()).device
     anchors=torch.as_tensor(anchors,dtype=torch.float32,device=device)
-    if anchors.ndim!=3 or tuple(anchors.shape[1:])!=(22,48):
-        raise ValueError("Expected one 22-player observed state per start")
-    assert torch.all(anchors[...,27]==63)
-    assert torch.all(anchors[:,:11,46]==1) and torch.all(anchors[:,11:,47]==1)
+    if anchors.ndim != 3 or tuple(anchors.shape[1:]) != (all_players, state_dim):
+        raise ValueError(f"Expected one {all_players}-player observed state per start")
+    assert torch.all(anchors[..., _PLAY_LENGTH] == motion_rows)
+    defense, offense = _TEAM_SLICES
+    assert torch.all(anchors[:, defense, _DEFENSE_FLAG] == 1)
+    assert torch.all(anchors[:, offense, _OFFENSE_FLAG] == 1)
     context = getattr(model, "formation_context", None)
     if context is not None:
         from ai.motion_training import personnel, transform_formation
         formation = transform_formation(personnel(anchors), context)
         anchors = anchors.clone()
-        anchors[..., 9:11] = anchors.new_tensor(formation)[:, None, :]
+        anchors[..., formation_slice] = anchors.new_tensor(formation)[:, None, :]
     model.eval()
     paths=[]
     for offset in range(0,len(anchors),batch):
         group=anchors[offset:offset+batch].repeat_interleave(draws,0)
         hist=[group]
         enc=model.encoder
-        ep=enc.play_enc(group[:,0,:27])
-        et=enc.timestep_enc(group[:,0,27])
-        for t in range(60):
+        ep = enc.play_enc(group[:, 0, play_context_slice])
+        et = enc.timestep_enc(group[:, 0, _PLAY_LENGTH])
+        for t in range(motion_steps):
             nonce=seed+offset*997+t
             torch.manual_seed(nonce)
             np.random.seed(nonce)
@@ -107,11 +132,11 @@ def sample(model, anchors, draws=4, seed=2063, prior_only=False, batch=4,
                     sigma=sd0
             action=mean+torch.randn_like(mean)*sigma
             nxt=hist[-1].clone()
-            nxt[...,28:30]=action-nxt[...,41:43]
-            nxt[...,41:43]=action
-            nxt[...,43:45]+=action
-            nxt[...,45]=nxt[...,44].abs()
+            nxt[..., _ACCELERATION] = action - nxt[..., _VELOCITY]
+            nxt[..., _VELOCITY] = action
+            nxt[..., _POSITION] += action
+            nxt[..., _ABS_LATERAL_POSITION] = nxt[..., _LATERAL_POSITION].abs()
             hist.append(nxt)
-        normalized=torch.stack([s[...,43:45] for s in hist],1)
-        paths.append(normalized.reshape(-1,draws,61,22,2).cpu().numpy())
-    return np.concatenate(paths)*np.array([100.,80/3],dtype="float32")
+        normalized = torch.stack([state[..., _POSITION] for state in hist], dim=1)
+        paths.append(normalized.reshape(-1, draws, motion_frames, all_players, action_dim).cpu().numpy())
+    return np.concatenate(paths) * np.array(field_scale, dtype="float32")
