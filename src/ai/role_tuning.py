@@ -7,13 +7,14 @@ import numpy as np
 
 from common.constants import all_players, team_players
 
-from ai.role_reward import DB, DL, FEATURES, OL, TE, WR, RolePathReward, features
+from ai.role_reward import (DB, DL, FEATURES, LINE_FEATURES, OL, RECEIVER_FEATURES, TE,
+                            TRAVEL_FEATURES, WR, RolePathReward, features)
 
 
 _GROUPS = (
-    FEATURES[:3],
-    FEATURES[3:5] + ("WR_TE_DB_opening",),
-    FEATURES[5:],
+    LINE_FEATURES,
+    RECEIVER_FEATURES + ("WR_TE_DB_opening",),
+    TRAVEL_FEATURES,
     ("OL_dx", "WR_TE_dx", "DL_dx", "DB_dx"),
 )
 _FIELDS = tuple(field for group in _GROUPS for field in group)
@@ -58,7 +59,7 @@ _PROFILES = {
         travel_weight=3.),
     "travel_floor": _profile(
         "Penalize OL, WR/TE and DB travel below their training medians.",
-        lower_bounds=FEATURES[5:]),
+        lower_bounds=TRAVEL_FEATURES),
     "directional_realism": _profile(
         "Regularize signed OL, WR/TE, DL and DB longitudinal motion to training medians.",
         weights={field: 1. for field in _GROUPS[3]}),

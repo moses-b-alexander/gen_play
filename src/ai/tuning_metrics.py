@@ -9,15 +9,14 @@ import torch
 
 from ai.constants import player_state_slice
 from ai.motion_sampling import load_policy, sample
-from ai.role_reward import COHORT_ROLES, DB, DL, FEATURES, GROUPS, OL, TE, WR, features
+from ai.role_reward import COHORT_ROLES, DB, DL, FEATURES, GROUPS, LINE_FEATURES, OL, RECEIVER_FEATURES, SCALE_FLOORS, TE, WR, features
 from common.constants import all_players, fps, team_players
-from data.constants import field_scale
+from data.constants import field_scale, motion_frames
 
 
 _BATCH = 4
 _THREADS = 2
-_CHECKPOINTS = np.arange(0, 2 * fps + 1, fps // 3)
-_SCALE_FLOORS = np.array([.25, .25, .10, .25, .25, .25, .25, .25])
+_CHECKPOINTS = np.arange(0, motion_frames, fps // 3)
 
 
 def _observed_role_features(roles, observed):
@@ -53,7 +52,7 @@ def _calibrate(paths, roles, observed):
     for j, count in enumerate(counts):
         if count >= 4:
             lo, hi = np.quantile(values[usable[:, j] & np.isfinite(values[:, j]), j], [.25, .75])
-            scales[j] = max((hi - lo) / 1.349, _SCALE_FLOORS[j])
+            scales[j] = max((hi - lo) / 1.349, SCALE_FLOORS[j])
     return scales, counts
 
 
@@ -93,7 +92,8 @@ def _role_metrics(paths, truth, roles, observed, scales, pairs):
         energy = float(distance(draws - target).mean() -
                        .5 * distance(draws[pairs[0]] - draws[pairs[1]]).mean())
     result = {"role_energy": energy}
-    for label, columns in (("ol_dl_gap", [0, 1]), ("wr_te_db_gap", [3, 4])):
+    for label, names in (("ol_dl_gap", LINE_FEATURES[:2]), ("wr_te_db_gap", RECEIVER_FEATURES)):
+        columns = [FEATURES.index(name) for name in names]
         columns = np.array(columns)[usable[columns]]
         result[f"{label}_observed_yards"] = float(target[columns].mean()) if columns.size else None
         result[f"{label}_generated_yards"] = float(draws[:, columns].mean()) if columns.size else None

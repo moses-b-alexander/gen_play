@@ -10,7 +10,7 @@ import pandas as pd
 
 from ai.constants import action_dim, global_dim, player_state_slice, state_dim, state_index
 from common.constants import all_players, fps, team_players
-from data.constants import field_scale, motion_frames, motion_rows, motion_steps, native_role_names
+from data.constants import field_scale, fstv, lstv, motion_frames, motion_rows, motion_steps, native_role_names
 from data.names import action_flattened_colnames, metadata_colnames, play_state_colnames, player_state_colnames
 
 
@@ -113,8 +113,8 @@ def native_window(play, row):
 def native_frame(uid, states, mask, yards):
     values = np.column_stack([states[:, 0, :global_dim], states[..., global_dim:].reshape(motion_frames, -1)])
     names = play_state_colnames + [c for cols in player_state_colnames for c in cols]
-    frame = pd.DataFrame(np.vstack([np.full(values.shape[1], -1.), values,
-                                    np.ones(values.shape[1])]).astype("float32"), columns=names)
+    frame = pd.DataFrame(np.vstack([np.full(values.shape[1], fstv), values,
+                                    np.full(values.shape[1], lstv)]).astype("float32"), columns=names)
     frame = pd.concat([frame, pd.DataFrame(0., index=frame.index,
                                            columns=action_flattened_colnames + metadata_colnames)], axis=1)
     frame["play_real"] = 1.
@@ -167,7 +167,7 @@ def build(data, manifest, out):
     if seen != members.keys():
         raise ValueError(f"Missing {len(set(members)-seen)} plays")
     pd.concat(frames).to_parquet(out / "train.parquet")
-    np.savez_compressed(out / "starts.npz", ids=[r["id"] for r in records], anchors=anchors,
+    np.savez_compressed(out / "starts.npz", ids=[r["id"] for r in records], game=[r["game"] for r in records], anchors=anchors,
                         roles=roles, origin=origins)
     np.savez_compressed(out / "references.npz", ids=[r["id"] for r in records], truth=future, observed=masks)
     (out / "records.json").write_text(json.dumps(records, indent=2))

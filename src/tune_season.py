@@ -49,7 +49,7 @@ def train_candidate(frame, spec, directory, device):
     hp = parameters() | dict(device=device, motion_scale=[.001, .001], physical_balance=True,
                              reward_kind=spec["reward"], role_profile=spec["profile"],
                              window_weight=window, balance_weight=balance)
-    with (directory / "train.log").open("w") as output, redirect_stdout(output):
+    with (directory / "train.log").open("w", buffering=1) as output, redirect_stdout(output):
         _, uid = train_bagged_model(
             bag_count=1, validation_ratio=0., df_m=frame, pf_cls=ResearchPF, pb_cls=ResearchPF,
             pf_args=hp | {"backwards": False}, pb_args=hp | {"backwards": True},
@@ -62,14 +62,14 @@ def train_candidate(frame, spec, directory, device):
     return checkpoint
 
 
-def score_candidate(checkpoint, inputs, directory):
-    scorefile = directory / "validation.json"
+def score_candidate(checkpoint, inputs, directory, *, seed=8063, draws=4, name="validation"):
+    scorefile = directory / f"{name}.json"
     if not scorefile.exists():
         command = [sys.executable, "-m", "ai.tuning_metrics",
-                   str(checkpoint), str(inputs), str(scorefile), "--draws", "4", "--seed", "8063"]
+                   str(checkpoint), str(inputs), str(scorefile), "--draws", str(draws), "--seed", str(seed)]
         env = os.environ.copy()
         env["PYTHONPATH"] = str(Path(__file__).resolve().parent) + os.pathsep + env.get("PYTHONPATH", "")
-        with (directory / "validation.log").open("w") as output:
+        with (directory / f"{name}.log").open("w") as output:
             subprocess.run(command, stdout=output, stderr=subprocess.STDOUT, check=True, env=env)
     return json.loads(scorefile.read_text())
 
@@ -116,12 +116,23 @@ def run(options):
         strongest = min(eligible, key=lambda k: results[k]["role_energy"]) if eligible else None
         # Repeat shortlisted comparisons under two fresh initialization seeds.
         # The fallback gives a direct measurement even if no role model qualifies.
-        role_key = strongest or "role_original"
-        finalists = list(dict.fromkeys(["reference", best_hp, "role_original", role_key]))
+        alternatives = [key for key in results if key.startswith("role_") and key != "role_original"]
+        qualified_alternatives = [key for key in alternatives if key in eligible]
+        candidate = min(qualified_alternatives or alternatives, key=lambda k: results[k]["role_energy"])
+        finalists = list(dict.fromkeys(["reference", best_hp, "role_original", candidate]))
         stage([(f"{name}_seed{seed}", specs[name]["setting"], specs[name]["reward"],
                 specs[name]["profile"], seed) for seed in (53, 79) for name in finalists])
-        atomic_json(out / "selection.json", dict(hp=best_hp, role=strongest, path_limit=limit, finalists=finalists,
-                                                 validation_seed=8063, validation_draws=4, training_seeds=[31, 53, 79]))
+        confirmation = {}
+        for name in finalists:
+            for key in (name, f"{name}_seed53", f"{name}_seed79"):
+                directory = out / key
+                confirmation[key] = score_candidate(directory / "model.pt", inputs, directory,
+                                                    seed=9209, draws=8, name="confirmation")
+        atomic_json(out / "confirmation.json", confirmation)
+        atomic_json(out / "selection.json", dict(hp=best_hp, role=strongest, alternative=candidate,
+                                                 path_limit=limit, finalists=finalists,
+                                                 validation_seed=8063, validation_draws=4, training_seeds=[31, 53, 79],
+                                                 confirmation_seed=9209, confirmation_draws=8))
 
 
 if __name__ == "__main__":

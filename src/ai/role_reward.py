@@ -15,12 +15,13 @@ NATIVE_TO_COHORT = np.array([COHORT_ROLES.index(role) for role in native_role_na
 POST_SNAP = state_index["player_post_snap"]
 POSITION = player_state_slice("position")
 ROLE = player_state_slice("role")
-FEATURES = (
-    "OL_DL_gap_early", "OL_DL_gap_late", "OL_same_DL",
-    "WR_TE_DB_gap_early", "WR_TE_DB_gap_late",
-    "OL_travel", "WR_TE_travel", "DB_travel",
-)
-GROUPS = (slice(0, 3), slice(3, 5), slice(5, 8))
+LINE_FEATURES = ("OL_DL_gap_early", "OL_DL_gap_late", "OL_same_DL")
+RECEIVER_FEATURES = ("WR_TE_DB_gap_early", "WR_TE_DB_gap_late")
+TRAVEL_FEATURES = ("OL_travel", "WR_TE_travel", "DB_travel")
+FEATURES = LINE_FEATURES + RECEIVER_FEATURES + TRAVEL_FEATURES
+GROUPS = tuple(slice(FEATURES.index(group[0]), FEATURES.index(group[-1]) + 1)
+               for group in (LINE_FEATURES, RECEIVER_FEATURES, TRAVEL_FEATURES))
+SCALE_FLOORS = np.array([.10 if name == "OL_same_DL" else .25 for name in FEATURES])
 
 
 def _geometry(path, roles):
@@ -39,20 +40,21 @@ def _geometry(path, roles):
     checkpoint_steps = fps // 3
     checkpoints = path[checkpoint_steps::checkpoint_steps]
     early_count = fps // checkpoint_steps
-    for source, target, start in ((linemen, line, 0), (receivers, backs, 3)):
+    for source, target, group in ((linemen, line, LINE_FEATURES), (receivers, backs, RECEIVER_FEATURES)):
         if source.any() and target.any():
             relative = checkpoints[:, source, None] - checkpoints[:, None, target]
             distance = np.linalg.norm(relative, axis=-1)
             gaps = distance.min(axis=-1)
-            output[start:start + 2] = [gaps[:early_count].mean(), gaps[early_count:].mean()]
-            if start == 0:
+            output[FEATURES.index(group[0])] = gaps[:early_count].mean()
+            output[FEATURES.index(group[1])] = gaps[early_count:].mean()
+            if group == LINE_FEATURES:
                 nearest = distance.argmin(axis=-1)
-                output[2] = (nearest[early_count - 1] == nearest[-1]).mean()
+                output[FEATURES.index("OL_same_DL")] = (nearest[early_count - 1] == nearest[-1]).mean()
     # A stationary player could maintain realistic spacing by staying motionless.
     travel = np.linalg.norm(np.diff(path[::checkpoint_steps], axis=0), axis=-1).sum(axis=0)
-    for j, mask in enumerate((linemen, receivers, backs), start=5):
+    for name, mask in zip(TRAVEL_FEATURES, (linemen, receivers, backs)):
         if mask.any():
-            output[j] = travel[mask].mean()
+            output[FEATURES.index(name)] = travel[mask].mean()
     return output
 
 
@@ -76,14 +78,13 @@ class RolePathReward:
             raise ValueError("Reward calibration requires at least four tracked training plays.")
         # The interquartile range is estimated independently for each feature.
         # A floor in its own units handles discrete nearest-opponent retention.
-        floors = np.array([.25, .25, .10, .25, .25, .25, .25, .25])
         median = np.full(len(FEATURES), np.nan)
         scale = np.ones(len(FEATURES))
         for j in range(len(FEATURES)):
             valid = values[np.isfinite(values[:, j]), j]
             if len(valid) >= 4:
                 lo, median[j], hi = np.quantile(valid, [.25, .5, .75])
-                scale[j] = max((hi - lo) / 1.349, floors[j])
+                scale[j] = max((hi - lo) / 1.349, SCALE_FLOORS[j])
         return cls(median, scale)
 
     def score(self, paths_yards, roles):

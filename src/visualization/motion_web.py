@@ -47,8 +47,9 @@ def export_motion_html(out, truth, arms, origins, ids, roles=None, games=None, i
     plays = []
     for i, (uid, origin) in enumerate(zip(ids, origins, strict=True)):
         game = str(games[i]) if games is not None else ""
-        date = f"{game[:4]}-{game[4:6]}-{game[6:8]}" if game else ""
-        plays.append(dict(label=" · ".join(filter(None, (f"Play {i + 1}", date, str(uid)[:8]))),
+        game_label = (f"{game[:4]}-{game[4:6]}-{game[6:8]}" if len(game) >= 8 and game[:8].isdigit()
+                      else game.replace("_", " "))
+        plays.append(dict(label=" · ".join(filter(None, (f"Play {i + 1}", game_label, str(uid)[:8]))),
                           players=player_labels(None if roles is None else roles[i]),
                           snap=float(origin[0]), truth=pack_paths(truth[i] + origin),
                           draws=[pack_paths(paths[i] + origin) for paths in arms.values()]))

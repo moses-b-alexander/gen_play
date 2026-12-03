@@ -5,10 +5,11 @@ from matplotlib.widgets import Button, Slider
 import numpy as np
 
 from common.constants import all_players, fps, team_players
+from ai.role_reward import COHORT_ROLES
 from visualization.plots import COMPARE_BOTTOM, MARKER_AREA, SNAP_COLOR, TEAM_COLORS, plot_init
 
 
-ROLE_NAMES = ("QB", "WR", "TE", "RB", "OL", "DB", "LB", "DL", "Unknown")
+ROLE_NAMES = tuple("Unknown" if role == "NA" else role for role in COHORT_ROLES)
 
 
 def player_labels(roles=None):
