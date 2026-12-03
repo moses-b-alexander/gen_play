@@ -10,8 +10,8 @@ import pandas as pd
 
 from ai.constants import action_dim, global_dim, player_state_slice, state_dim, state_index
 from common.constants import all_players, fps, team_players
-from data.constants import field_scale, fstv, lstv, motion_frames, motion_rows, motion_steps, native_role_names
-from data.names import action_flattened_colnames, metadata_colnames, play_state_colnames, player_state_colnames
+from data.constants import field_scale, fstv, lstv, motion_frames, motion_rows, motion_steps, native_role_names, reward_beta
+from data.names import action_flattened_colnames, metadata_colnames, play_state_colnames, player_state_colnames, reward_colname
 
 
 SCALE = np.array(field_scale)
@@ -91,7 +91,7 @@ def native_window(play, row):
                    play_offense_in_lead=score > 0, play_defense_in_lead=score < 0,
                    play_offense_is_home_team=home, play_defense_is_home_team=not home,
                    play_offense_timeouts=(ot if home else dt) / 3, play_defense_timeouts=(dt if home else ot) / 3,
-                   play_yards_needed=row.play_yards_to_go / 100, play_snap_x=origin[0] / 100,
+                   play_yards_needed=row.play_yards_to_go / FIELD_LENGTH, play_snap_x=origin[0] / FIELD_LENGTH,
                    play_snap_y=origin[1] / FIELD_HALF, play_snap_left=origin[1] < -37/12,
                    play_snap_right=origin[1] > 37/12, play_snap_center=abs(origin[1]) <= 37/12,
                    play_true_length=motion_rows)
@@ -119,8 +119,9 @@ def native_frame(uid, states, mask, yards):
                                            columns=action_flattened_colnames + metadata_colnames)], axis=1)
     frame["play_real"] = 1.
     frame.loc[0, "play_is_first"] = frame.loc[motion_rows - 1, "play_is_last"] = 1.
-    frame["play_yards_gained"] = .5
-    frame.loc[motion_rows - 1, "play_yards_gained"] = 1 / (1 + np.exp(-float(yards) / 10))
+    frame[reward_colname] = .5
+    reward_yards = FIELD_LENGTH / reward_beta
+    frame.loc[motion_rows - 1, reward_colname] = 1 / (1 + np.exp(-float(yards) / reward_yards))
     for i, column in enumerate(mask.T):
         frame[f"motion_observed-{i+1:02}"] = np.r_[False, column, False]
     frame.index = pd.MultiIndex.from_product([[uid], range(1, motion_rows + 1)], names=["play_uuid1", "play_idx"])

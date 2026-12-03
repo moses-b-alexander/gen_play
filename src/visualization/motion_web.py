@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from common.constants import fps, team_players
+from data.constants import motion_steps
 from visualization.motion import player_labels
 from visualization.plots import COMPARE_BOTTOM, MARKER_AREA, SNAP_COLOR, TEAM_COLORS, plot_init
 
@@ -57,7 +58,7 @@ def export_motion_html(out, truth, arms, origins, ids, roles=None, games=None, i
                       steps=truth.shape[1] - 1, initial=initial)
 
 
-def write_motion_html(out, plays, counts, arms, steps=60, initial=0, *,
+def write_motion_html(out, plays, counts, arms, steps=motion_steps, initial=0, *,
                       adapter=None, panels=("Real", "Generated")):
     """Write a viewer for inline trajectories or lazily loaded per-play JSON."""
     payload = dict(field=field_artwork(), arms=arms, counts=counts, plays=plays,

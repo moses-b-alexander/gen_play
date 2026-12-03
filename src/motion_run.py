@@ -86,8 +86,8 @@ def run(args=None):
                 raise ValueError("Reference and start archives must contain the same plays in the same order")
             truth = tracked["truth"][i]
     if roles is not None and roles.dtype.kind in "US":
-        from visualization.motion import ROLE_NAMES
-        roles = [ROLE_NAMES.index(role) if role in ROLE_NAMES else 8 for role in roles]
+        from ai.role_reward import COHORT_ROLES, NA
+        roles = [COHORT_ROLES.index(role) if role in COHORT_ROLES else NA for role in roles]
     model = load_policy(options.motion_preview, options.device)
     if options.save_sample and not options.save_html:
         pred = sample(model, anchor, draws=1, seed=options.seed, batch=1)[0, 0]

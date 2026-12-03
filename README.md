@@ -6,6 +6,8 @@ This is a research revision of the original model at `11693016fd6c3fc850b9fe353d
 
 The [data and training audit](research/season-audit.md) documents the 2018 dataset and missing-player checks. The new split contains 160 training plays from ten games, 28 validation plays from two games and 25 test plays from three games. The earlier local research bundle described below uses a different split. The native slider and standalone HTML export both support player trails.
 
+The [tuning results](research/tuning-results.md) compare eight movement settings and seventeen role rewards on the whole-game split. They include the two fitted checkpoints, what the reward measures, and how to replay a validation play on the original field.
+
 ## Run a trained play
 
 In the local research bundle, use the existing project Python environment and run the following command from this directory. The viewer shows the recorded play above the selected GFlowNet sample. The step slider runs from the observed starting position through 60 movements. Select a player to highlight that player's trail in both panels. Vary `--seed` to change the draws, `--draws` to change the number of samples (four by default), and `--play` to select a different starting formation.
