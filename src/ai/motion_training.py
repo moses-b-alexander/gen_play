@@ -1,4 +1,4 @@
-"""Native GFlowNet training adapter for complete 60-transition research windows."""
+"""Native GFlowNet training adapter for complete research windows."""
 import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
@@ -151,7 +151,7 @@ class MotionBalance(TBGFlowNet):
             # Sum signed one-step errors on overlapping ten-frame recorded histories.
             # The same observed velocity is subtracted from each side of each acceleration target.
             errors = (mean - target) / self.pf.motion_scale
-            window_steps = fps // 3
+            window_steps = min(fps // 3, motion_steps)
             window_error = errors.unfold(0, window_steps, 1).sum(-1)
             valid_windows = None if valid is None else valid.unfold(0, window_steps, 1).all(-1)
             loss = loss + self.pf.window_weight * self.mean_observed(window_error.square(), valid_windows) / (2 * window_steps)

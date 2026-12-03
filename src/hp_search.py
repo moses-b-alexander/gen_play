@@ -81,12 +81,12 @@ from data.constants import (
 )
 from data.processing import postprocess_df, set_reward, split_df
 from run_config import (
-    DEFAULTS as _RC_DEFAULTS, FIXED_PRIOR_MEANS, FIXED_PRIOR_STDVS,
+    DEFAULTS as _RC_DEFAULTS, FIXED_PRIOR_MEANS, FIXED_PRIOR_STDVS, load_active_config,
 )
 
 # Fixed (not searched) values, sourced from run_config so this file can't
 # silently drift from the dashboard/main.py defaults again.
-_FIXED_MAX_WINDOW = int(_RC_DEFAULTS["max_window"])
+_FIXED_MAX_WINDOW = int(load_active_config()["max_window"])
 _FIXED_WDR = float(_RC_DEFAULTS["weight_decay_rate"])
 _FIXED_DECODER_MIN_STDV = float(_RC_DEFAULTS["decoder_min_stdv"])
 _FIXED_DECODER_MAX_STDV = float(_RC_DEFAULTS["decoder_max_stdv"])

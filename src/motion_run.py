@@ -1,4 +1,4 @@
-"""Opt-in fit and closed-loop playback of the original 60-transition GFlowNet."""
+"""Opt-in fit and closed-loop playback of the research GFlowNet."""
 import argparse
 from pathlib import Path
 import random
@@ -12,13 +12,14 @@ from ai.motion_sampling import load_policy, sample
 from ai.research_policy import ResearchPF
 from ai.role_tuning import role_profiles
 from ai.train import train_bagged_model
-from data.constants import motion_steps
+from data.constants import motion_rows, motion_steps
 
 
 def run(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--motion-fit", type=Path, help="Postprocessed training pool parquet with 63 rows/play")
+    mode.add_argument("--motion-fit", type=Path,
+                      help=f"Postprocessed training pool parquet with {motion_rows} rows per play")
     mode.add_argument("--motion-preview", type=Path, help="Saved forward-policy checkpoint")
     parser.add_argument("--starts", type=Path, help="Observed anchor archive for preview")
     parser.add_argument("--reference", type=Path, help="Optional reference archive for a separately prepared season")
@@ -89,6 +90,8 @@ def run(args=None):
         from ai.role_reward import COHORT_ROLES, NA
         roles = [COHORT_ROLES.index(role) if role in COHORT_ROLES else NA for role in roles]
     model = load_policy(options.motion_preview, options.device)
+    if len(truth) != model.trajectory_length - 2:
+        raise ValueError(f"References must match the checkpoint's {model.trajectory_length - 3}-transition window")
     if options.save_sample and not options.save_html:
         pred = sample(model, anchor, draws=1, seed=options.seed, batch=1)[0, 0]
         np.savez_compressed(options.save_sample, pred=pred, truth=truth, id=uid, origin=origin)

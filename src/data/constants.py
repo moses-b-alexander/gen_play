@@ -1,8 +1,15 @@
 
+"""Tracking constants and the fixed research-window dimensions.
+
+An uncapped Max Window uses the project's maximum play length for research,
+where every trajectory in a batch needs the same shape.
+"""
+
 from math import log
 import numpy as np
 
 from common.constants import all_players, dtyp, fps
+from run_config import load_active_config
 
 
 train_index, test_index = 15, 1
@@ -20,7 +27,8 @@ game_time = 4 * 15 * 60
 num_drives = game_time // 4
 
 max_play_frames = fps * 12 # current trajectory memory usage requires T < 400
-motion_steps = fps * 2
+_configured_window = int(load_active_config()["max_window"])
+motion_steps = _configured_window if _configured_window > 1 else max_play_frames
 motion_frames = motion_steps + 1  # Measured start plus generated frames.
 motion_rows = motion_frames + 2   # Native source and sink surround the physical frames.
 

@@ -341,7 +341,7 @@ HP_FIELDS: list[HPField] = [
         key="max_window", label="Max Window",
         group="Data",
         kind="int", default=DEFAULTS["max_window"],
-        description="Maximum number of frames kept per play window.",
+        description="Research runs generate this many frames after the snap. Legacy preprocessing uses it as a row cap.",
     ),
     HPField(
         key="cut_two_min", label="Cut Two-Minute Drill",

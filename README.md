@@ -10,6 +10,8 @@ The [tuning results](research/tuning-results.md) compare eight movement settings
 
 ## Run a trained play
 
+The dashboard's **Data → Max Window** (`max_window` in the active configuration) sets how many steps a new research model generates after the snap. At 30 Hz the default of 60 gives two seconds. A window of 150 gives five seconds. For a window of *W* steps the data builder saves *W* + 1 physical frames including the snap, and training adds a source and sink for *W* + 3 rows. After changing the setting, rebuild the season inputs and fit a matching checkpoint in a fresh output directory. Playback of an existing checkpoint uses its saved window and matching starts. The published fits and scores below used 60.
+
 In the local research bundle, use the existing project Python environment and run the following command from this directory. The viewer shows the recorded play above the selected GFlowNet sample. The step slider runs from the observed starting position through 60 movements. Select a player to highlight that player's trail in both panels. Vary `--seed` to change the draws, `--draws` to change the number of samples (four by default), and `--play` to select a different starting formation.
 
 ```powershell

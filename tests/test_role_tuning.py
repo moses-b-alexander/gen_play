@@ -6,15 +6,18 @@ import sys
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ai import motion_training
 from ai.constants import action_dim, player_state_slice, state_dim, state_index
-from ai.role_reward import DB, DL, LB, NA, OL, QB, RB, TE, WR, NATIVE_TO_COHORT, RolePathReward
+from ai.role_reward import (DB, DL, FEATURES, LB, NA, OL, QB, RB, TE, WR,
+                            NATIVE_TO_COHORT, RolePathReward, features)
 from ai.role_tuning import TunedRolePathReward, role_profiles
+from ai.tuning_metrics import _observed_role_features
 from common.constants import all_players, team_players
-from data.constants import field_scale, motion_frames, motion_rows
+from data.constants import field_scale, motion_frames
 
 
 def _cohort():
@@ -49,14 +52,41 @@ def test_role_profile_catalog_and_reward_strength():
 
 
 def _container(path, roles):
-    states = torch.zeros((motion_rows, all_players, state_dim))
+    rows = len(path) + 2
+    states = torch.zeros((rows, all_players, state_dim))
     states[1:-1, :, player_state_slice("position")] = torch.tensor(path / field_scale)
     states[1:-1, :, state_index["player_post_snap"]] = 1.
     role_columns = player_state_slice("role").start + np.argsort(NATIVE_TO_COHORT)[roles]
     states[1:-1, np.arange(all_players), role_columns] = 1.
     return SimpleNamespace(states=SimpleNamespace(tensor=states),
-                           actions=SimpleNamespace(tensor=torch.zeros((motion_rows, all_players, action_dim))),
-                           is_terminal=torch.arange(motion_rows) == motion_rows - 1, rewards=torch.ones(motion_rows))
+                           actions=SimpleNamespace(tensor=torch.zeros((rows, all_players, action_dim))),
+                           is_terminal=torch.arange(rows) == rows - 1, rewards=torch.ones(rows))
+
+
+@pytest.mark.parametrize("steps", [1, 30, 31, 60, 149, 150])
+def test_role_reward_uses_terminal_step_and_matches_measured_frames(steps):
+    paths, roles = _cohort()
+    progress = np.linspace(0., 1., steps + 1)[None, :, None, None]
+    paths = paths[:, :1] + progress * (paths[:, -1:] - paths[:, :1])
+    raw = features(paths, roles)
+    travel = FEATURES.index("OL_travel")
+    displacement = paths[:, -1, roles == OL] - paths[:, 0, roles == OL]
+    np.testing.assert_allclose(raw[:, travel], np.linalg.norm(displacement, axis=-1).mean(axis=-1))
+
+    observed = np.ones((steps + 1, all_players), dtype=bool)
+    assert np.array_equal(_observed_role_features(roles, observed), np.isfinite(raw[0]))
+    observed[-1, roles == OL] = False
+    usable = _observed_role_features(roles, observed)
+    assert not usable[travel]
+    terminal_gap = "OL_DL_gap_early" if steps <= 30 else "OL_DL_gap_late"
+    assert not usable[FEATURES.index(terminal_gap)]
+
+    rewards = (RolePathReward.fit(paths[:6], roles), TunedRolePathReward.fit(paths[:6], roles, "stable_blocking"))
+    for reward in rewards:
+        native = reward.score_native(_container(paths[-1], roles).states.tensor)
+        np.testing.assert_allclose(native, reward.score(paths[-1], roles), rtol=1e-6)
+        with pytest.raises(ValueError, match="calibrated"):
+            reward.score(np.concatenate((paths[-1], paths[-1, -1:])), roles)
 
 
 def test_selected_role_profile_is_fit_on_training_containers_only():

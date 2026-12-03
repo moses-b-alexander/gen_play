@@ -1,4 +1,4 @@
-"""Opt-in, training-calibrated terminal rewards for full two-second trajectories."""
+"""Opt-in, training-calibrated terminal rewards for complete trajectories."""
 
 from copy import deepcopy
 from dataclasses import dataclass
@@ -37,10 +37,10 @@ _PROFILES = {
         "Favor tighter OL–DL spacing during the first second.",
         targets={"OL_DL_gap_early": -.5}, weights={"OL_DL_gap_early": 3.}),
     "compact_line_late": _profile(
-        "Favor tighter OL–DL spacing during the second second.",
+        "Favor tighter OL–DL spacing after the first second through the terminal step.",
         targets={"OL_DL_gap_late": -.5}, weights={"OL_DL_gap_late": 3.}),
     "stable_blocking": _profile(
-        "Favor retaining the same nearest DL from one to two seconds.",
+        "Favor retaining the same nearest DL at one second and at the terminal step.",
         targets={"OL_same_DL": .5}, weights={"OL_same_DL": 3.}),
     "line_engagement": _profile(
         "Favor compact early and late OL–DL gaps and sustained nearest-opponent engagement.",
@@ -49,7 +49,7 @@ _PROFILES = {
         "Favor larger WR/TE gaps to the nearest DB during the first second.",
         targets={"WR_TE_DB_gap_early": .5}, weights={"WR_TE_DB_gap_early": 3.}),
     "receiver_separation_late": _profile(
-        "Favor larger WR/TE gaps to the nearest DB during the second second.",
+        "Favor larger WR/TE gaps to the nearest DB after the first second through the terminal step.",
         targets={"WR_TE_DB_gap_late": .5}, weights={"WR_TE_DB_gap_late": 3.}),
     "coverage_closing": _profile(
         "Favor late WR/TE–DB gaps that are smaller relative to early gaps.",
@@ -137,9 +137,11 @@ class TunedRolePathReward(RolePathReward):
                     targets[j] = max(targets[j], 0.)
         weights = np.array([config["feature_weights"].get(field, float(field in FEATURES)) for field in _FIELDS])
         lower_bounds = np.array([field in config["lower_bounds"] for field in _FIELDS])
-        return cls(targets, scales, weights, lower_bounds, config["travel_weight"], config["strength"])
+        return cls(targets, scales, weights, lower_bounds, config["travel_weight"], config["strength"],
+                   calibrated_steps=np.shape(training_paths_yards)[-3] - 1)
 
     def score(self, paths_yards, roles):
+        self._check_horizon(paths_yards)
         values = _role_measurements(paths_yards, roles)
         residuals = (self.median - values) / self.scale
         z = np.where(self.lower_bounds, residuals.clip(min=0.), np.abs(residuals))

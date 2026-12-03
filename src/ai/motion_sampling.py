@@ -8,7 +8,7 @@ from ai.constants import (
 )
 from ai.research_policy import ResearchPF
 from common.constants import all_players, team_players
-from data.constants import field_scale, motion_frames, motion_rows, motion_steps
+from data.constants import field_scale
 
 
 _POST_SNAP = state_slice("player_post_snap")
@@ -97,7 +97,11 @@ def sample(model, anchors, draws=4, seed=2063, prior_only=False, batch=4,
     anchors=torch.as_tensor(anchors,dtype=torch.float32,device=device)
     if anchors.ndim != 3 or tuple(anchors.shape[1:]) != (all_players, state_dim):
         raise ValueError(f"Expected one {all_players}-player observed state per start")
-    assert torch.all(anchors[..., _PLAY_LENGTH] == motion_rows)
+    motion_rows = model.trajectory_length
+    motion_frames = motion_rows - 2
+    motion_steps = motion_frames - 1
+    if not torch.all(anchors[..., _PLAY_LENGTH] == motion_rows):
+        raise ValueError(f"Starts must match the checkpoint's {motion_steps}-transition window")
     defense, offense = _TEAM_SLICES
     assert torch.all(anchors[:, defense, _DEFENSE_FLAG] == 1)
     assert torch.all(anchors[:, offense, _OFFENSE_FLAG] == 1)

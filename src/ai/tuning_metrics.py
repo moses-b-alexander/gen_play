@@ -9,14 +9,14 @@ import torch
 
 from ai.constants import player_state_slice
 from ai.motion_sampling import load_policy, sample
-from ai.role_reward import COHORT_ROLES, DB, DL, FEATURES, GROUPS, LINE_FEATURES, OL, RECEIVER_FEATURES, SCALE_FLOORS, TE, WR, features
-from common.constants import all_players, fps, team_players
-from data.constants import field_scale, motion_frames
+from ai.role_reward import (COHORT_ROLES, DB, DL, FEATURES, GROUPS, LINE_FEATURES, OL,
+                            RECEIVER_FEATURES, SCALE_FLOORS, TE, WR, features, role_checkpoint_steps)
+from common.constants import all_players, team_players
+from data.constants import field_scale
 
 
 _BATCH = 4
 _THREADS = 2
-_CHECKPOINTS = np.arange(0, motion_frames, fps // 3)
 
 
 def _observed_role_features(roles, observed):
@@ -26,21 +26,20 @@ def _observed_role_features(roles, observed):
     receivers = offense & np.isin(roles, (WR, TE))
     line = ~offense & (roles == DL)
     backs = ~offense & (roles == DB)
-    early = _CHECKPOINTS[(_CHECKPOINTS > 0) & (_CHECKPOINTS <= fps)]
-    late = _CHECKPOINTS[_CHECKPOINTS > fps]
+    checkpoints, early, late = role_checkpoint_steps(len(observed) - 1)
 
     def complete(frames, players):
-        return bool(observed[np.ix_(frames, players)].all())
+        return bool(len(frames) and observed[np.ix_(frames, players)].all())
 
     return np.array([
         complete(early, linemen | line),
         complete(late, linemen | line),
-        complete([early[-1], late[-1]], linemen | line),
+        bool(len(late) and complete([early[-1], late[-1]], linemen | line)),
         complete(early, receivers | backs),
         complete(late, receivers | backs),
-        complete(_CHECKPOINTS, linemen),
-        complete(_CHECKPOINTS, receivers),
-        complete(_CHECKPOINTS, backs),
+        complete(checkpoints, linemen),
+        complete(checkpoints, receivers),
+        complete(checkpoints, backs),
     ])
 
 
@@ -183,9 +182,9 @@ def evaluate_checkpoint(checkpoint: Path, inputs: Path, *, seed=8063, draws=4, d
             "path_energy": "Energy score in yards using RMS Euclidean distance over measured future player-frames.",
             "role_energy": "Energy score on native role features using the square root of equally weighted group mean squared standardized differences. Scales are training IQR/1.349 with native floors.",
             "role_observations": "A role feature is eligible only if all involved players are measured at every frame it uses. The same feature selection is applied to draws.",
-            "endpoint_error": "Mean draw-to-target distance over measured players at two seconds, in yards.",
+            "endpoint_error": "Mean draw-to-target distance over measured players at the terminal step, in yards.",
             "draw_spread": "Mean endpoint distance between distinct draws over all players, in yards.",
-            "role_gaps": "Mean nearest-opponent gap in yards across eligible early and late features. Receiver gaps include WR and TE.",
+            "role_gaps": "Mean nearest-opponent gap in yards across eligible features. Early samples cover the first second and late samples cover the remaining steps through the end. Receiver gaps include WR and TE.",
         },
     }
 

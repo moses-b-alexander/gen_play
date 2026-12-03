@@ -16,7 +16,7 @@ from ai.constants import (
 from ai.motion_sampling import load_policy, sample
 from ai.motion_training import fit_formation, transform_formation
 from common.constants import all_players
-from data.constants import motion_frames, state_mapping
+from data.constants import state_mapping
 from data.names import play_state_colnames, player_state_colnames
 
 
@@ -125,9 +125,10 @@ def test_archived_policy_replays_from_one_observation():
     with np.load(ROOT / "research/starts_2018.npz") as starts:
         anchor = starts["anchors"][:1]
         origin = starts["truth"][0, 0]
+        recorded_frames = starts["truth"].shape[1]
     model = load_policy(ROOT / "research/gfn_60.pt")
     paths = sample(model, anchor, draws=2, seed=19, batch=1)
-    assert paths.shape == (1, 2, motion_frames, all_players, action_dim)
+    assert paths.shape == (1, 2, recorded_frames, all_players, action_dim)
     np.testing.assert_allclose(paths[0, :, 0], np.broadcast_to(origin, (2, all_players, action_dim)), atol=3e-5)
     assert np.isfinite(paths).all()
     assert np.linalg.norm(paths[0,0,-1]-paths[0,1,-1],axis=-1).mean() > .1

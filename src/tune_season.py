@@ -19,7 +19,7 @@ from ai.research_policy import ResearchPF
 from ai.role_tuning import role_profiles
 from ai.train import train_bagged_model
 from common.dirs import output_dir
-from data.constants import motion_steps
+from data.constants import motion_rows, motion_steps
 
 
 # Learning rate, coefficient on ten-frame signed error, coefficient on physical TB.
@@ -40,6 +40,9 @@ def atomic_json(path, data):
 def train_candidate(frame, spec, directory, device):
     checkpoint = directory / "model.pt"
     if checkpoint.exists():
+        saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        if saved["hyperparameters"]["trajectory_length"] != motion_rows:
+            raise ValueError(f"Cached model in {directory} uses a different Max Window. Use a new output directory.")
         return checkpoint
     seed = spec["seed"]
     torch.manual_seed(seed)
@@ -82,6 +85,8 @@ def run(options):
     frame = pd.read_parquet(inputs / "train.parquet")
     if set(frame.index.get_level_values(0)) != train_ids:
         raise ValueError("Training rows must exactly match the fitted games")
+    if not frame.groupby(level=0).size().eq(motion_rows).all():
+        raise ValueError(f"Rebuild the training inputs for the configured {motion_steps}-step Max Window.")
     device = torch.device(options.device)
     torch.set_num_threads(2)
     results = {}
