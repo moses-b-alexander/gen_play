@@ -1,0 +1,106 @@
+{
+  "training_plays": 160,
+  "sampled_plays": 32,
+  "batch_size": 4,
+  "batches": 8,
+  "seed": 2784,
+  "number_of_forward_parameters": 515945,
+  "all_role_vs_yardage_relative_rms": 0.00023146215954848132,
+  "median_cosine": 0.9999999833067693,
+  "first_yardage_replay_max_abs_gradient_change": 0.0,
+  "per_batch": [
+    {
+      "batch": 1,
+      "stochastic_seed": 2785,
+      "yardage_loss": 0.6433157920837402,
+      "role_loss": 0.6433147192001343,
+      "yardage_norm": 0.7785211548712778,
+      "role_norm": 0.7785971487245049,
+      "difference_norm": 7.95346842282229e-05,
+      "relative_difference": 0.00010216123702042922,
+      "cosine": 0.9999999995457441
+    },
+    {
+      "batch": 2,
+      "stochastic_seed": 2786,
+      "yardage_loss": 0.6517499089241028,
+      "role_loss": 0.651747465133667,
+      "yardage_norm": 0.7624385141056534,
+      "role_norm": 0.7624645400552158,
+      "difference_norm": 7.377422277677142e-05,
+      "relative_difference": 9.676088158178786e-05,
+      "cosine": 0.9999999959014121
+    },
+    {
+      "batch": 3,
+      "stochastic_seed": 2787,
+      "yardage_loss": 0.6533159613609314,
+      "role_loss": 0.6533224582672119,
+      "yardage_norm": 0.5840814676791398,
+      "role_norm": 0.5838954001819939,
+      "difference_norm": 0.00024079657399840012,
+      "relative_difference": 0.00041226538988680886,
+      "cosine": 0.9999999657493172
+    },
+    {
+      "batch": 4,
+      "stochastic_seed": 2788,
+      "yardage_loss": 0.5978319048881531,
+      "role_loss": 0.597824215888977,
+      "yardage_norm": 0.32800355127288167,
+      "role_norm": 0.32814369759689666,
+      "difference_norm": 0.00020259781325751713,
+      "relative_difference": 0.0006176695723912038,
+      "cosine": 0.9999999005647834
+    },
+    {
+      "batch": 5,
+      "stochastic_seed": 2789,
+      "yardage_loss": 0.6027346849441528,
+      "role_loss": 0.6027363538742065,
+      "yardage_norm": 0.5269433734669052,
+      "role_norm": 0.526918341949758,
+      "difference_norm": 3.119427525117377e-05,
+      "relative_difference": 5.9198534077652523e-05,
+      "cosine": 0.9999999993760157
+    },
+    {
+      "batch": 6,
+      "stochastic_seed": 2790,
+      "yardage_loss": 0.6015362739562988,
+      "role_loss": 0.6015370488166809,
+      "yardage_norm": 0.3976706695247024,
+      "role_norm": 0.39768447939535395,
+      "difference_norm": 7.504506363633269e-05,
+      "relative_difference": 0.00018871158822456494,
+      "cosine": 0.9999999827975452
+    },
+    {
+      "batch": 7,
+      "stochastic_seed": 2791,
+      "yardage_loss": 0.6923521161079407,
+      "role_loss": 0.6923462748527527,
+      "yardage_norm": 0.9012041674449343,
+      "role_norm": 0.9012535804710353,
+      "difference_norm": 0.00019951730949492442,
+      "relative_difference": 0.0002213896880443747,
+      "cosine": 0.9999999769977295
+    },
+    {
+      "batch": 8,
+      "stochastic_seed": 2792,
+      "yardage_loss": 0.6473141312599182,
+      "role_loss": 0.6473121047019958,
+      "yardage_norm": 0.7379286227181382,
+      "role_norm": 0.7380227109549976,
+      "difference_norm": 0.00016272826475038828,
+      "relative_difference": 0.0002205203318323438,
+      "cosine": 0.9999999838159934
+    }
+  ],
+  "method": "Training mode, both policies at the saved step; same batch, model and RNG state for each arm. Differentiate the full native objective once per arm with independent graphs and compare all forward parameters before clipping or any optimizer step.",
+  "checkpoint_sha256": "147f56b10112276de6cbc97ee7277777fba2189c429d1251afa54e81a7e37bf1",
+  "irl_sha256": "4ea583faa5c452225d27b41774b6bfeb5f965b819b86c70eaabd77c8d82b6ec2",
+  "policy_step": 40,
+  "cadence": 10
+}

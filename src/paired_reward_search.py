@@ -71,7 +71,9 @@ TRAIN_SEEDS = (31, 53, 79)
 VALIDATION_DRAWS = (8063, 4)
 CONFIRMATION_DRAWS = (9209, 8)
 CADENCE_CHECK = {f"role_cadence{n}": replace(short, role_cadence=n) for n in (3, 6, 10)}
-ALL_SETTINGS = SETTINGS | CADENCE_CHECK
+STRENGTH_CHECK = {"role_strength2": 2., "role_strength8": 8.}
+BALANCE_CHECK = {f"balance{n}": replace(short, balance_weight=float(n)) for n in (8, 64)}
+ALL_SETTINGS = SETTINGS | CADENCE_CHECK | {k: short for k in STRENGTH_CHECK} | BALANCE_CHECK
 EPOCH_RULE = dict(increment=3, relative_gain=.01, competitiveness=.01)
 
 
@@ -106,12 +108,18 @@ def fit(options):
     setting = ALL_SETTINGS[options.setting]
     is_role = options.arm == "role"
     frozen = read_json(options.reward_file) if is_role else None
+    if options.setting in STRENGTH_CHECK:
+        if not is_role:
+            raise ValueError("Strength applies only to the fitted role reward.")
+        frozen["strength"] = STRENGTH_CHECK[options.setting]
     frame, count = training_data(options.inputs)
     expected_steps = options.epochs * count // BATCH
     spec = dict(arm=options.arm, name=options.setting, settings=asdict(setting), seed=options.seed,
                 epochs=options.epochs, batch_size=BATCH, horizon=motion_steps,
                 inputs_sha256=digest(options.inputs / "train.parquet"),
                 reward_sha256=digest(options.reward_file) if is_role else None)
+    if options.setting in STRENGTH_CHECK:
+        spec["role_strength_override"] = frozen["strength"]
     spec = json.loads(json.dumps(spec))
     model_file = directory / "model.pt"
     receipt = directory / "fit.json"
@@ -178,6 +186,8 @@ def run_fit(options, arm, name, epochs, seed):
                    spec["epochs"] == epochs and spec["horizon"] == motion_steps and
                    spec["inputs_sha256"] == digest(options.inputs / "train.parquet") and
                    spec["reward_sha256"] == (digest(options.reward_file) if arm == "role" else None))
+        if name in STRENGTH_CHECK:
+            matches = matches and spec.get("role_strength_override") == STRENGTH_CHECK[name]
         if not matches or old["checkpoint_sha256"] != digest(directory / "model.pt"):
             raise ValueError(f"Incompatible cached fit in {directory}")
         return directory
@@ -310,9 +320,80 @@ def search(options):
     _write_atomic(options.output / "role_cadence_comparison.json", diagnostic)
 
 
+def sensitivity(options):
+    """Measure reward leverage after primary selection and the fixed-cadence controls."""
+    from ai.all_role_reward import AllRoleReward
+    from ai.constants import state_dim
+    from data.constants import reward_threshold
+    from data.play_gfn import PlayEnv, PlayPreprocessor
+
+    if not (options.output / "role_cadence_comparison.json").is_file():
+        print("Waiting for the primary search and cadence diagnostics.", flush=True)
+    while not (options.output / "role_cadence_comparison.json").is_file():
+        time.sleep(15)
+    if not (options.output / "locked.json").is_file():
+        raise ValueError("Primary winners must be locked before the sensitivity checks.")
+    torch.set_num_threads(2)
+    payload = read_json(options.reward_file)
+    if payload["strength"] != .5:
+        raise ValueError("The reference fit must use the registered strength 0.5.")
+    frame, count = training_data(options.inputs)
+    env = PlayEnv(dfs=[frame], preprocessor=PlayPreprocessor(output_dim=state_dim))
+    metric_names = ("path_energy", "role_energy", "endpoint_error", "draw_spread")
+
+    def score_trial(arm, name):
+        folder = run_fit(options, arm, name, 1, SCREEN_SEED)
+        score = evaluate(options, folder, CONFIRMATION_DRAWS)
+        fit_info = read_json(folder / "fit.json")
+        checkpoint = torch.load(folder / "model.pt", map_location="cpu", weights_only=False)
+        hp = checkpoint["hyperparameters"]
+        if hp["energy_stride"] != short.energy_stride or hp["balance_weight"] != ALL_SETTINGS[name].balance_weight:
+            raise ValueError("Checkpoint has different energy stride or balance weight.")
+        if arm == "role":
+            expected_payload = payload | {"strength": STRENGTH_CHECK.get(name, payload["strength"])}
+            if hp["all_role_irl"] != expected_payload or hp["role_cadence"] is not None:
+                raise ValueError("Checkpoint has different role coefficients, calibration, strength or cadence.")
+        return dict(**{k: score[k] for k in metric_names}, n_plays=score["n_plays"],
+            fixed_logZ=fit_info["fixed_logZ"], balance_weight=hp["balance_weight"],
+            updates=fit_info["updates"], checkpoint_sha256=fit_info["checkpoint_sha256"],
+            receipt=str((folder / "fit.json").relative_to(options.output)),
+            validation=str((folder / f"val_{CONFIRMATION_DRAWS[0]}_{CONFIRMATION_DRAWS[1]}.json").relative_to(options.output)))
+
+    protocol = dict(in_primary_selection=False, setting="short", training_seed=SCREEN_SEED, epochs=1,
+        training_plays=count, validation_seed=CONFIRMATION_DRAWS[0], draws=CONFIRMATION_DRAWS[1],
+        role_cadence=payload["default_cadence"], energy_stride=short.energy_stride)
+    strengths = {}
+    for name in ("short", *STRENGTH_CHECK):
+        strength = float(STRENGTH_CHECK.get(name, payload["strength"]))
+        reward = AllRoleReward.from_dict(payload | {"strength": strength})
+        # Replay the observed-state geometry and terminal reward dtype used during fitting.
+        terminal = torch.tensor([reward.score_native(c.states.tensor, observed=c.motion_observed)[0]
+                                 for c in env.containers], dtype=env.containers[0].rewards.dtype)
+        clipped = terminal.clamp(0., reward_threshold)
+        if not torch.isfinite(clipped.log()).all():
+            raise ValueError("One or more training terminal rewards are nonpositive.")
+        logz = float(np.log(terminal.double().sum().item() + 1e-12))
+        metrics = score_trial("role", name)
+        if not np.isclose(logz, metrics["fixed_logZ"], atol=1e-6, rtol=0):
+            raise ValueError("Replayed training terminal rewards do not match the checkpoint log partition.")
+        strengths[str(strength)] = metrics | dict(strength=strength, recomputed_logZ=logz,
+            clipped_rewards=int((terminal != clipped).sum()), underflows=int((terminal == 0).sum()),
+            training_reward_min=float(clipped.min()), training_reward_max=float(clipped.max()),
+            training_log_reward_min=float(clipped.log().min()), training_log_reward_max=float(clipped.log().max()))
+    _write_atomic(options.output / "strength_sensitivity.json", dict(protocol=protocol, trials=strengths))
+    balance = {}
+    for arm in ("yardage", "role"):
+        balance[arm] = {}
+        for name in ("short", *BALANCE_CHECK):
+            metrics = score_trial(arm, name)
+            balance[arm][str(metrics["balance_weight"])] = metrics
+    _write_atomic(options.output / "balance_sensitivity.json",
+                  dict(protocol=protocol | {"role_strength": payload["strength"]}, trials=balance))
+
+
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command", choices=("fit", "search"))
+    p.add_argument("command", choices=("fit", "search", "sensitivity"))
     p.add_argument("inputs", type=Path)
     p.add_argument("reward_file", type=Path)
     p.add_argument("output", type=Path)
@@ -329,5 +410,7 @@ if __name__ == "__main__":
     args = parser().parse_args()
     if args.command == "fit":
         fit(args)
+    elif args.command == "sensitivity":
+        sensitivity(args)
     else:
         search(args)

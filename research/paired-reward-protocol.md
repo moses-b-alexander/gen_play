@@ -22,6 +22,8 @@ Three different calculations use the word *energy* in this experiment. Only the 
 
 The training loss also contains one-step Gaussian negative log likelihood and a penalty on signed prediction errors accumulated over overlapping ten-frame windows. Each epoch visits 160 demonstrations in batches of four. A longer schedule starts from the same initialization with the native training-noise schedule scaled to its total update count. The yardage arm retains the original sigmoid(recorded yards gained / 10) reward. The main role arm keeps the pilot strength of 0.5 multiplying the learned terminal penalty. A separate validation diagnostic increases it to 2 and 8 at the same reference model settings, after a training-only check showed the standard strength had little effect on the balance-loss slope. This diagnostic has no role in model selection.
 
+A direct measurement of the forward-policy gradient on training batches also motivated testing trajectory-balance coefficients 8 and 64 for each reward. These validation-only fits keep the one-epoch reference configuration fixed and compare it with its ordinary coefficient of 0.5. Both sensitivity experiments were specified while the main role search was in progress and before opening the combined test set.
+
 ## Compare the frozen fits
 
 Use initialization 31 as the designated deployable checkpoint regardless of its rank among the three seeds. Sample 16 continuations from each of the 25 reserved 2018 test starts at seed 12091, in identical order and batches of four. A separate generator for physical action noise gives every model the same per-player innovations even when latent widths differ. Compare the best yardage and role policies, the reward crossover at the winning settings, and the two published seed-31 checkpoints from the earlier search. An earlier project experiment inspected these three games. They are held out from this search and constitute a retrospective comparison.
@@ -42,6 +44,7 @@ python -m data.patriots_pretraining amf_open_data patriots_irl/data
 python -m data.season_windows amf_open_data research/season2018.json season_run
 python src/fit_all_role_irl.py patriots_irl/data research/checkpoints patriots_irl/all-role-fit.json --cache patriots_irl/proposals --pilot research/role-coefficients.json --batch 16 --draws 4 --seed 41731
 python src/paired_reward_search.py search season_run patriots_irl/all-role-fit.json patriots_irl/sweep --device cuda
+python src/paired_reward_search.py sensitivity season_run patriots_irl/all-role-fit.json patriots_irl/sweep --device cuda
 ```
 
 To score the two published policies on the reserved games with the physical noise paired and export an interactive comparison, run the following. The regular pipeline can also open one of those plays directly.

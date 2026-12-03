@@ -38,3 +38,15 @@ These percentages are the recorded trajectory's pairwise win rate over the indic
 | Frozen role policy, excluded from fitting | 92.5% | 93.2% | **94.5%** |
 
 The real-movement comparison was the harder one and had the largest gain. The donor pool held 184 fully tracked training plays from other games. Matching lineups by side, role and starting position left an average of 0.84 role-label mismatches among 22 players per donor, with a maximum of three. Wins varied when only one role was swapped. Fitted weights favored the recorded play over an RB swap 58.0% of the time and over an LB swap 55.6%. The equal-weight rule did better for isolated QB, TE and OL swaps. A high ranking rate on full generated plays therefore gives limited evidence about any individual assignment. The separate whole-model experiment tests whether using the frozen reward actually improves newly generated plays.
+
+## How strongly does a changed reward move the policy?
+
+On the 160 recorded 2018 training plays, the all-role score and yardage gave almost unrelated rankings (Spearman −0.019). At the earlier yardage checkpoint after 40 updates, switching the reward changed the slope of the trajectory-balance loss with respect to the forward-minus-backward log probability by 2.26% RMS. Each calculation recomputed its own reward normalizer. [All 160-play training-signal summaries](paired-reward/training-signal.json)
+
+The optimizer receives the gradient of the *combined* loss, which also teaches recorded movement directly. We measured that gradient for all 515,945 forward-policy parameters across eight predetermined batches covering 32 training plays. The difference between the two gradients was only **0.023%** of the yardage gradient's size, pooling Euclidean norms across batches before clipping or Adam. Repeating the yardage calculation with identical random draws reproduced its gradient exactly. This measures sensitivity at one checkpoint. The retraining comparison tests how much those small changes accumulate over a run. [Per-batch gradients and checks](paired-reward/forward-gradient.json)
+
+To reproduce both diagnostics from the repository root after preparing the 2018 inputs:
+
+```powershell
+python src/reward_training_signal.py season_run research/checkpoints/balance_high_seed31.pt research/paired-reward/all-role-fit.json research/role-coefficients.json signal.json --gradients forward-gradient.json --gradient-batches 8
+```
