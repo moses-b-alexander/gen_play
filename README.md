@@ -6,7 +6,9 @@ This is a research revision of the original model at `11693016fd6c3fc850b9fe353d
 
 The [data and training audit](research/season-audit.md) documents the 2018 dataset and missing-player checks. The new split contains 160 training plays from ten games, 28 validation plays from two games and 25 test plays from three games. The earlier local research bundle described below uses a different split. The native slider and standalone HTML export both support player trails.
 
-The [tuning results](research/tuning-results.md) compare eight movement settings and seventeen role rewards on the whole-game split. They include the two fitted checkpoints, what the reward measures, and how to replay a validation play on the original field.
+The [paired reward experiment](research/paired-reward-results.md) compares two versions of the original GFlowNet. One learns from recorded yards gained. The other uses [40 learned coefficients covering eight positions](research/all-role-reward.md), fitted on similar 2017 and 2019 Patriots-game passes. Each reward got its own model-size, GRU-lag and training-loss search on the same 2018 games. The [experiment protocol](research/paired-reward-protocol.md) includes commands to rebuild the inputs, repeat the fits and open a side-by-side replay.
+
+The [earlier tuning results](research/tuning-results.md) compare eight movement settings and seventeen hand-specified role rewards on the whole-game split. They include the two earlier fitted checkpoints and a validation replay on the original field.
 
 ## Run a trained play
 

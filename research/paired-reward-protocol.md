@@ -12,7 +12,7 @@ The primary model-selection statistic is whole-path energy, measured from a clos
 
 If the best three-epoch configuration improves by at least 1% over its own one-epoch score and stays within 1% of the best one-epoch score or improves it, extend that configuration to six epochs. Continue in three-epoch increments while each extension improves by at least 1%. Include the tested schedules in finalist ranking. A separate sensitivity check holds the training displacement-loss stride at six frames and changes only the role-reward measurement cadence. That check does not select the winner.
 
-Three different calculations use the word *energy* in this experiment. Only the first contributes to the optimizer directly.
+The model uses two kinds of training feedback and a separate score for choosing checkpoints. Their meaning depends on which trajectories enter the calculation.
 
 | Calculation | What actually happens |
 |---|---|
