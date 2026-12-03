@@ -91,9 +91,10 @@ def load_policy(checkpoint,device="cpu",query_skip=None):
 
 @torch.inference_mode()
 def sample(model, anchors, draws=4, seed=2063, prior_only=False, batch=4,
-           learned_mean=True, learned_sigma=True):
-    """Use matched group/step innovations; preserve batch and order for paired comparisons."""
+           learned_mean=True, learned_sigma=True, action_seed=None):
+    """An optional independent action stream pairs noise even across different latent widths."""
     device=next(model.parameters()).device
+    action_rng = None if action_seed is None else torch.Generator(device=device)
     anchors=torch.as_tensor(anchors,dtype=torch.float32,device=device)
     if anchors.ndim != 3 or tuple(anchors.shape[1:]) != (all_players, state_dim):
         raise ValueError(f"Expected one {all_players}-player observed state per start")
@@ -134,7 +135,12 @@ def sample(model, anchors, draws=4, seed=2063, prior_only=False, batch=4,
                     mean=mu0
                 if not learned_sigma:
                     sigma=sd0
-            action=mean+torch.randn_like(mean)*sigma
+            if action_rng is None:
+                noise = torch.randn_like(mean)
+            else:
+                action_rng.manual_seed(action_seed + offset * 997 + t)
+                noise = torch.randn(mean.shape, generator=action_rng, device=device, dtype=mean.dtype)
+            action = mean + noise * sigma
             nxt=hist[-1].clone()
             nxt[..., _ACCELERATION] = action - nxt[..., _VELOCITY]
             nxt[..., _VELOCITY] = action

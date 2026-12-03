@@ -1,5 +1,6 @@
 """Opt-in fit and closed-loop playback of the research GFlowNet."""
 import argparse
+import json
 from pathlib import Path
 import random
 
@@ -31,6 +32,17 @@ def run(args=None):
     parser.add_argument("--batch", type=int, choices=[2, 4], default=4)
     parser.add_argument("--reward", choices=["yardage", "role"], default="yardage")
     parser.add_argument("--role-profile", choices=tuple(role_profiles()), help="Training-calibrated football role reward")
+    parser.add_argument("--role-coefficients", type=Path, help="Group weights JSON from fit_role_coefficients.py")
+    parser.add_argument("--all-role-irl", type=Path, help="Frozen all-role reward fitted on the external seasons")
+    parser.add_argument("--role-cadence", type=int, choices=(3, 6, 10))
+    parser.add_argument("--width", type=int, default=24)
+    parser.add_argument("--sde-width", type=int, default=16)
+    parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--dropout", type=float, default=.1)
+    parser.add_argument("--teammate-lags", type=int, nargs="+", default=(5, 10))
+    parser.add_argument("--opponent-lags", type=int, nargs="+", default=(10, 20))
+    parser.add_argument("--energy-weight", type=float, default=0.)
+    parser.add_argument("--energy-stride", type=int, default=6)
     parser.add_argument("--lr", type=float, default=.001)
     parser.add_argument("--window-weight", type=float, default=.3)
     parser.add_argument("--balance-weight", type=float, default=.15)
@@ -46,6 +58,21 @@ def run(args=None):
     random.seed(options.seed)
     device = torch.device(options.device)
     if options.motion_fit:
+        coefficients = None
+        frozen = None
+        if options.all_role_irl:
+            if options.reward != "role" or options.role_profile or options.role_coefficients:
+                parser.error("--all-role-irl requires --reward role and selects its terminal reward")
+            frozen = json.loads(options.all_role_irl.read_text())
+        if options.role_cadence and frozen is None:
+            parser.error("--role-cadence requires --all-role-irl")
+        if options.role_coefficients:
+            if options.reward != "role" or options.role_profile:
+                parser.error("--role-coefficients requires --reward role and is exclusive with --role-profile")
+            fitted_reward = json.loads(options.role_coefficients.read_text())
+            if fitted_reward["steps"] != motion_steps:
+                parser.error("--role-coefficients must match the configured number of motion steps")
+            coefficients = fitted_reward["group_weights"]
         if options.epochs < 1 or not 0 <= options.validation_ratio < 1:
             parser.error("Use positive epochs and a validation ratio in [0, 1)")
         if options.role_profile and options.reward != "role":
@@ -54,9 +81,14 @@ def run(args=None):
             parser.error("Use a positive learning rate and nonnegative loss weights")
         frame = pd.read_parquet(options.motion_fit)
         physical = options.objective == "physical-window"
-        hp = parameters() | dict(motion_scale=[.001, .001], device=device, reward_kind=options.reward,
+        hp = parameters(width=options.width, sde_width=options.sde_width, heads=options.heads,
+                        teammate_lags=options.teammate_lags, opponent_lags=options.opponent_lags,
+                        dropout=options.dropout) | dict(motion_scale=[.001, .001], device=device, reward_kind=options.reward,
+                                 all_role_irl=frozen, role_cadence=options.role_cadence,
+                                 energy_weight=options.energy_weight, energy_stride=options.energy_stride,
                                  physical_balance=physical, window_weight=options.window_weight if physical else 0.,
-                                 balance_weight=options.balance_weight, role_profile=options.role_profile)
+                                 balance_weight=options.balance_weight, role_profile=options.role_profile,
+                                 role_coefficients=coefficients)
         _, uid = train_bagged_model(
             bag_count=1, validation_ratio=options.validation_ratio, df_m=frame, pf_cls=ResearchPF, pb_cls=ResearchPF,
             pf_args=hp | {"backwards": False}, pb_args=hp | {"backwards": True},
@@ -64,7 +96,7 @@ def run(args=None):
             write_model=True, runner_device=device, cfg_dict=dict(architecture="1169301-motion",
             seed=options.seed, reward=options.reward, objective=options.objective, horizon=motion_steps,
             lr=options.lr, window_weight=hp["window_weight"], balance_weight=hp["balance_weight"],
-            role_profile=options.role_profile))
+            role_profile=options.role_profile, role_coefficients=coefficients))
         print(f"Saved GFlowNet to output/{uid}/model_1.pt")
         return
     if options.starts is None:

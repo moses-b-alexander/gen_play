@@ -87,11 +87,21 @@ def prepare_training(env, validation, forward, backward, fit_containers=None):
     forward.formation_context = formation_context
     backward.formation_context = formation_context
     reward = None
+    frozen_role = getattr(forward, "all_role_irl", None)
     if forward.reward_kind == "role":
         roles = NATIVE_TO_COHORT[starts[..., ROLE].argmax(-1).cpu().numpy()]
         training_paths = positions.cpu().numpy() * field_scale
         role_profile = getattr(forward, "role_profile", None)
-        if role_profile is None:
+        coefficients = getattr(forward, "role_coefficients", None)
+        if frozen_role is not None:
+            from ai.all_role_reward import AllRoleReward
+            reward = AllRoleReward.from_dict(frozen_role, cadence=forward.role_cadence)
+        elif coefficients is not None:
+            from ai.role_reward import ROLE_GROUPS, WeightedRoleReward
+            native = RolePathReward.fit(training_paths, roles)
+            reward = WeightedRoleReward(native.median, native.scale, np.array([coefficients[k] for k in ROLE_GROUPS]),
+                                        calibrated_steps=native.calibrated_steps)
+        elif role_profile is None:
             reward = RolePathReward.fit(training_paths, roles)
         else:
             from ai.role_tuning import TunedRolePathReward
@@ -114,7 +124,11 @@ def prepare_training(env, validation, forward, backward, fit_containers=None):
             actions[0] = physical_states[0, :, VELOCITY]
             actions[1:motion_frames] = positions[1:] - positions[:-1]
             if reward is not None:
-                container.rewards[container.is_terminal.bool()] = float(reward.score_native(states)[0])
+                if frozen_role is not None:
+                    values = reward.score_native(states, observed=getattr(container, "motion_observed", None))
+                else:
+                    values = reward.score_native(states)
+                container.rewards[container.is_terminal.bool()] = float(values[0])
 
 
 class MotionBalance(TBGFlowNet):
@@ -155,7 +169,34 @@ class MotionBalance(TBGFlowNet):
             window_error = errors.unfold(0, window_steps, 1).sum(-1)
             valid_windows = None if valid is None else valid.unfold(0, window_steps, 1).all(-1)
             loss = loss + self.pf.window_weight * self.mean_observed(window_error.square(), valid_windows) / (2 * window_steps)
+        if getattr(self.pf, "energy_weight", 0.):
+            loss = loss + self.pf.energy_weight * self.displacement_energy(
+                mean, sigma, target, valid, self.pf.motion_scale, self.pf.energy_stride)
         return loss
+
+    @classmethod
+    def displacement_energy(cls, mean, sigma, target, valid, scale, stride):
+        """Marginal Gaussian CRPS for displacements over nonoverlapping teacher-forced intervals."""
+        # Accumulate independent action innovations conditional on the recorded history.
+        # A shorter final interval uses its own duration for scale normalization.
+        total = mean.new_zeros(())
+        count = mean.new_zeros(())
+        for start in range(0, len(mean), stride):
+            end = min(start + stride, len(mean))
+            delta = (mean[start:end] - target[start:end]).sum(0)
+            std = sigma[start:end].square().sum(0).sqrt()
+            z = delta / std
+            crps = (delta * torch.erf(z * 2**-.5) + std *
+                    ((2 / np.pi)**.5 * torch.exp(-.5 * z.square()) - np.pi**-.5))
+            terms = crps / (scale * (end - start)**.5)
+            if valid is None:
+                total = total + terms.sum()
+                count = count + terms.numel()
+            else:
+                visible = valid[start:end].all(0).expand_as(terms)
+                total = total + terms.masked_fill(~visible, 0).sum()
+                count = count + visible.sum()
+        return total / count.clamp_min(1)
 
     @staticmethod
     def mean_observed(values, valid):

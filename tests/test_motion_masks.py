@@ -89,3 +89,22 @@ def test_mask_excludes_forward_backward_likelihood_and_whole_windows(monkeypatch
     trajectories.actions.tensor[MISSING_FRAME + 1, 0, 0] = 900
     probability[MISSING_FRAME + 1, 0, 0] = 900
     assert model.loss(trajectories, False) > initial
+
+
+def test_segment_energy_normalization_and_missing_intervals():
+    # Each unit-variance coordinate has the same standardized CRPS at its mean,
+    # including the short two-frame tail of a five-frame trajectory.
+    mean = torch.zeros((5, 1, 2, action_dim), requires_grad=True)
+    sigma = torch.ones_like(mean, requires_grad=True)
+    truth = torch.zeros_like(mean)
+    scale = torch.ones(action_dim)
+    mask = torch.ones((5, 1, 2, 1), dtype=torch.bool)
+    mask[1, 0, 0] = False
+    truth[2, 0, 0] = 50.
+    crps = motion_training.MotionBalance.displacement_energy(mean, sigma, truth, mask, scale, 3)
+    torch.testing.assert_close(crps, torch.tensor((2**.5 - 1) / np.pi**.5, dtype=crps.dtype))
+    crps.backward()
+    assert torch.isfinite(sigma.grad).all() and not sigma.grad[:3, 0, 0].any()
+    assert torch.isfinite(mean.grad).all()
+    mask[:] = False
+    assert motion_training.MotionBalance.displacement_energy(mean, sigma, truth, mask, scale, 3) == 0

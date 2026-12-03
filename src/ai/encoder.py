@@ -834,8 +834,7 @@ class Encoder(nn.Module):
         z_v = self.conditioning_v[k](v * z_u)
         norm = (v.norm(dim=-1, keepdim=True).clamp_min(1e-8) if self.local_temperature
                 else torch.linalg.norm(v))
-        z_flr = torch.sigmoid(v.size(-1) / norm)
-        z_flr *= 2.0
+        z_flr = 2.0 * torch.sigmoid(v.size(-1) / norm)
         z_tau = z_flr + (
             (2.0 - z_flr) * torch.sigmoid(self.tau_conditioning)
         )

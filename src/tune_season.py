@@ -15,6 +15,7 @@ import pandas as pd
 import torch
 
 from ai.motion_preset import parameters
+from ai.breakpoints import interior_steps
 from ai.research_policy import ResearchPF
 from ai.role_tuning import role_profiles
 from ai.train import train_bagged_model
@@ -65,11 +66,15 @@ def train_candidate(frame, spec, directory, device):
     return checkpoint
 
 
-def score_candidate(checkpoint, inputs, directory, *, seed=8063, draws=4, name="validation"):
-    scorefile = directory / f"{name}.json"
-    if not scorefile.exists():
+def score_candidate(checkpoint, inputs, directory, *, seed=8063, draws=4, name="validation", breakpoints=3):
+    suffix = "" if breakpoints == 3 else f"_bp{breakpoints}"
+    scorefile = directory / f"{name}{suffix}.json"
+    cached = json.loads(scorefile.read_text()) if scorefile.exists() else {}
+    if (cached.get("breakpoints", {}).get("count") != breakpoints or
+            cached.get("draws") != draws or cached.get("seed") != seed):
         command = [sys.executable, "-m", "ai.tuning_metrics",
-                   str(checkpoint), str(inputs), str(scorefile), "--draws", str(draws), "--seed", str(seed)]
+                   str(checkpoint), str(inputs), str(scorefile), "--draws", str(draws), "--seed", str(seed),
+                   "--breakpoints", str(breakpoints)]
         env = os.environ.copy()
         env["PYTHONPATH"] = str(Path(__file__).resolve().parent) + os.pathsep + env.get("PYTHONPATH", "")
         with (directory / f"{name}.log").open("w") as output:
@@ -78,6 +83,7 @@ def score_candidate(checkpoint, inputs, directory, *, seed=8063, draws=4, name="
 
 
 def run(options):
+    interior_steps(motion_steps, options.breakpoints)
     inputs, out = options.inputs.resolve(), options.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     records = json.loads((inputs / "records.json").read_text())
@@ -104,7 +110,7 @@ def run(options):
                 specs[key] = spec
                 print(f"Fit {key}", flush=True)
                 ck = train_candidate(frame, spec, target, device)
-                pending[key] = evaluations.submit(score_candidate, ck, inputs, target)
+                pending[key] = evaluations.submit(score_candidate, ck, inputs, target, breakpoints=options.breakpoints)
             for key, job in pending.items():
                 results[key] = job.result()
             atomic_json(out / "results.json", dict(configs=specs, metrics=results))
@@ -132,7 +138,7 @@ def run(options):
             for key in (name, f"{name}_seed53", f"{name}_seed79"):
                 directory = out / key
                 confirmation[key] = score_candidate(directory / "model.pt", inputs, directory,
-                                                    seed=9209, draws=8, name="confirmation")
+                                                    seed=9209, draws=8, name="confirmation", breakpoints=options.breakpoints)
         atomic_json(out / "confirmation.json", confirmation)
         atomic_json(out / "selection.json", dict(hp=best_hp, role=strongest, alternative=candidate,
                                                  path_limit=limit, finalists=finalists,
@@ -145,4 +151,5 @@ if __name__ == "__main__":
     parser.add_argument("inputs", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
+    parser.add_argument("--breakpoints", type=int, default=3, help="Number of evenly spaced interior frames to score")
     run(parser.parse_args())

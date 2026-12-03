@@ -91,10 +91,10 @@ class Attender(nn.Module):
         tau_qk = torch.sigmoid(torch.tensor(self.tau))
 
         tt_q = (
-            tau_qk * torch.tanh(self.t_q).clamp_(min=-1.0, max=+1.0)
+            tau_qk * torch.tanh(self.t_q)
         ) + 1.5
         tt_k = (
-            tau_qk * torch.tanh(self.t_k).clamp_(min=-1.0, max=+1.0)
+            tau_qk * torch.tanh(self.t_k)
         ) + 1.5
 
         tt_q *= 0.8

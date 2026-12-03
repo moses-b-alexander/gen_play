@@ -14,7 +14,9 @@ _PLAY_LENGTH = state_slice("play_true_length")
 class ResearchPF(PF):
     """Keep the original estimator and add a bounded learned correction to velocity."""
     def __init__(self, *, motion_scale, center="velocity", query_skip=True, reward_kind="yardage",
-                 balance_weight=.15, physical_balance=False, window_weight=0., role_profile=None, **kwargs):
+                 balance_weight=.15, physical_balance=False, window_weight=0., role_profile=None,
+                 role_coefficients=None, all_role_irl=None, role_cadence=None,
+                 energy_weight=0., energy_stride=6, activation_checkpointing=True, **kwargs):
         super().__init__(**kwargs)
         if center not in ("velocity", "zero"):
             raise ValueError("Unknown action center")
@@ -25,6 +27,18 @@ class ResearchPF(PF):
             if reward_kind != "role" or role_profile not in role_profiles():
                 raise ValueError("A role profile requires role rewards and a known profile name")
         self.role_profile = role_profile
+        if role_coefficients is not None and (reward_kind != "role" or role_profile is not None):
+            raise ValueError("Fitted role coefficients require the role reward and no other role profile")
+        self.role_coefficients = role_coefficients
+        if all_role_irl is not None and (reward_kind != "role" or role_profile or role_coefficients):
+            raise ValueError("All-role IRL must be the sole role reward")
+        if energy_stride < 1 or energy_weight < 0:
+            raise ValueError("Use a positive energy stride and nonnegative energy weight")
+        self.all_role_irl = all_role_irl
+        self.role_cadence = role_cadence
+        self.energy_weight = energy_weight
+        self.energy_stride = energy_stride
+        self.encoder.checkpoints = activation_checkpointing
         self.balance_weight = balance_weight
         self.physical_balance = physical_balance
         self.window_weight = window_weight
