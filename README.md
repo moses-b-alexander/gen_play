@@ -1,5 +1,7 @@
 # Football GFlowNet at two seconds
 
+**[How the two football GFlowNets work](research/final/how-the-models-work.md)** follows a receiver through the original architecture, revised action head and training losses. The [role-pretraining appendix](research/final/how-the-models-work.md#appendix-how-role-pretraining-builds-a-reward) follows one snap from four alternative continuations to a frozen terminal reward.
+
 This is a research revision of the original model at `11693016fd6c3fc850b9fe353de8e4de912093cb`. The forward policy samples 60 consecutive movements for each of the 22 players. Every new frame uses the positions and velocities produced by the last draw. The original project author designed the lagged player encoder, bounded attention, global conditioning, latent SDE and football GFlowNet. Codex implemented the experimental repairs, training changes and evaluation.
 
 ## Current research checkpoints
