@@ -19,6 +19,7 @@ LINE_FEATURES = ("OL_DL_gap_early", "OL_DL_gap_late", "OL_same_DL")
 RECEIVER_FEATURES = ("WR_TE_DB_gap_early", "WR_TE_DB_gap_late")
 TRAVEL_FEATURES = ("OL_travel", "WR_TE_travel", "DB_travel")
 FEATURES = LINE_FEATURES + RECEIVER_FEATURES + TRAVEL_FEATURES
+ROLE_GROUPS = ("blocking", "receiver_spacing", "travel")
 GROUPS = tuple(slice(FEATURES.index(group[0]), FEATURES.index(group[-1]) + 1)
                for group in (LINE_FEATURES, RECEIVER_FEATURES, TRAVEL_FEATURES))
 SCALE_FLOORS = np.array([.10 if name == "OL_same_DL" else .25 for name in FEATURES])
@@ -101,19 +102,24 @@ class RolePathReward:
         if self.calibrated_steps is not None and np.shape(paths_yards)[-3] != self.calibrated_steps + 1:
             raise ValueError(f"Role reward was calibrated on {self.calibrated_steps} post-snap steps.")
 
-    def score(self, paths_yards, roles):
+    def group_penalties(self, paths_yards, roles, usable=None):
         self._check_horizon(paths_yards)
         values = features(paths_yards, roles)
         z = np.abs((values - self.median) / self.scale)
         # Huber with unit transition, capped to keep unusual real plays trainable.
         penalties = np.minimum(np.where(z <= 1., .5 * z**2, z - .5), 5.)
+        if usable is not None:
+            penalties = np.where(usable, penalties, np.nan)
         groups = []
         for columns in GROUPS:
             subset = penalties[:, columns]
             count = np.isfinite(subset).sum(axis=1)
             groups.append(np.divide(np.nansum(subset, axis=1), count,
                                     out=np.full(len(values), np.nan), where=count > 0))
-        grouped = np.stack(groups, axis=1)
+        return np.stack(groups, axis=1)
+
+    def score(self, paths_yards, roles):
+        grouped = self.group_penalties(paths_yards, roles)
         if not np.isfinite(grouped).any(axis=1).all():
             raise ValueError("No comparable role groups in at least one trajectory.")
         return np.exp(-np.nanmean(grouped, axis=1))
@@ -133,3 +139,23 @@ class RolePathReward:
         roles = NATIVE_TO_COHORT[physical_states[:, 0, :, ROLE].argmax(axis=-1)]
         positions = physical_states[..., POSITION] * field_scale
         return self.score(positions, roles)
+
+
+@dataclass
+class WeightedRoleReward(RolePathReward):
+    """The half-strength role reward with fitted relative group weights."""
+    weights: np.ndarray
+
+    def __post_init__(self):
+        if (self.weights.shape != (len(ROLE_GROUPS),) or not np.isfinite(self.weights).all()
+                or np.any(self.weights <= 0) or not np.isclose(self.weights.sum(), 1.)):
+            raise ValueError("Role group weights must be positive and sum to one")
+
+    def score(self, paths_yards, roles):
+        return np.exp(self.log_reward(self.group_penalties(paths_yards, roles)))
+
+    def log_reward(self, grouped):
+        available = np.isfinite(grouped) @ self.weights
+        if np.any(available <= 0):
+            raise ValueError("A path has no measurable role groups")
+        return -.5 * (np.nan_to_num(grouped) @ self.weights) / available

@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from ai.constants import player_state_slice
+from ai.breakpoints import breakpoint_scores, interior_steps
 from ai.motion_sampling import load_policy, sample
 from ai.role_reward import (COHORT_ROLES, DB, DL, FEATURES, GROUPS, LINE_FEATURES, OL,
                             RECEIVER_FEATURES, SCALE_FLOORS, TE, WR, features, role_checkpoint_steps)
@@ -108,7 +109,7 @@ def _aggregate(plays):
     }
 
 
-def evaluate_checkpoint(checkpoint: Path, inputs: Path, *, seed=8063, draws=4, device="cpu"):
+def evaluate_checkpoint(checkpoint: Path, inputs: Path, *, seed=8063, draws=4, device="cpu", breakpoints=3):
     """Return JSON-compatible scores with matched sampling over the validation games."""
     if draws < 2:
         raise ValueError("The energy score needs at least two draws.")
@@ -133,6 +134,7 @@ def evaluate_checkpoint(checkpoint: Path, inputs: Path, *, seed=8063, draws=4, d
         truth, observed = references["truth"], references["observed"]
         if len(truth) != len(ids) or observed.shape != truth.shape[:-1]:
             raise ValueError("Prepared reference arrays do not match the record count or tracking shape.")
+        interior_steps(truth.shape[1] - 1, breakpoints)
         # Older prepared reference archives rely on the original record order.
         # Verify the frame-zero positions against the corresponding snap states.
         scored = train + validation
@@ -161,6 +163,7 @@ def evaluate_checkpoint(checkpoint: Path, inputs: Path, *, seed=8063, draws=4, d
                      _role_metrics(paths, target, roles, measured, scales, pairs))
     return {
         **_aggregate(plays),
+        "breakpoints": breakpoint_scores(prediction, truth, observed, breakpoints),
         "by_game": {
             game: _aggregate([play for i, play in zip(validation, plays) if records[i]["game"] == game])
             for game in games
@@ -214,6 +217,8 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=8063)
     parser.add_argument("--draws", type=int, default=4)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--breakpoints", type=int, default=3, help="Number of evenly spaced interior steps")
     args = parser.parse_args()
-    result = evaluate_checkpoint(args.checkpoint, args.inputs, seed=args.seed, draws=args.draws, device=args.device)
+    result = evaluate_checkpoint(args.checkpoint, args.inputs, seed=args.seed, draws=args.draws,
+                                 device=args.device, breakpoints=args.breakpoints)
     _write_atomic(args.output, result)

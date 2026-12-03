@@ -85,7 +85,8 @@ def native_window(play, row):
     week = int(str(row.week).split()[-1]) if str(row.week).startswith("Week ") else int(str(row.gsis_game_id).split("_")[1])
     # Six old counters depended on other retained plays. Their features have a
     # fixed neutral value here. Use the charted week, with the game ID as fallback.
-    context = dict(game_season=.049, game_week=week / 25, play_down=row.play_down / 4,
+    season = int(str(row.gsis_game_id).split("_")[0])
+    context = dict(game_season=(season - 1969) / 1000, game_week=week / 25, play_down=row.play_down / 4,
                    play_quarter=row.play_quarter / 4, play_time=row.play_quarter_clock_remaining / 900000,
                    play_score_difference=score / 100, play_score_equal=score == 0,
                    play_offense_in_lead=score > 0, play_defense_in_lead=score < 0,
@@ -128,12 +129,15 @@ def native_frame(uid, states, mask, yards):
     return frame
 
 
-def build(data, manifest, out):
+def build(data, manifest, out, *, seasons=(2018,), write_training=True):
     split = json.loads(manifest.read_text())
     members = {u: k for k, ids in split.items() for u in ids}
     if len(members) != sum(map(len, split.values())):
         raise ValueError("Overlapping play IDs")
-    chart = pd.read_csv(data / "plays/tb12_plays_dataset_2018_2019.csv", low_memory=False).set_index("play_uuid")
+    chart = pd.concat([
+        pd.read_csv(data / f"plays/tb12_plays_dataset_{year}_{year+1}.csv", low_memory=False)
+        for year in seasons
+    ]).set_index("play_uuid", verify_integrity=True)
     game_sets = {k: set(chart.loc[ids, "gsis_game_id"]) for k, ids in split.items()}
     if len(set.union(*game_sets.values())) != sum(map(len, game_sets.values())):
         raise ValueError("Overlapping games")
@@ -163,11 +167,12 @@ def build(data, manifest, out):
             origins.append(origin)
             roles.append(pos)
             future.append(states[..., POSITION] * SCALE)
-            if members[uid] == "train":
+            if write_training and members[uid] == "train":
                 frames.append(native_frame(uid, states, mask, row.play_yards_gained))
     if seen != members.keys():
         raise ValueError(f"Missing {len(set(members)-seen)} plays")
-    pd.concat(frames).to_parquet(out / "train.parquet")
+    if write_training:
+        pd.concat(frames).to_parquet(out / "train.parquet")
     np.savez_compressed(out / "starts.npz", ids=[r["id"] for r in records], game=[r["game"] for r in records], anchors=anchors,
                         roles=roles, origin=origins)
     np.savez_compressed(out / "references.npz", ids=[r["id"] for r in records], truth=future, observed=masks)
