@@ -1,49 +1,53 @@
-# Football GFlowNet at two seconds
+# Football GFlowNet for player tracking
 
-**[How the two football GFlowNets work](research/final/how-the-models-work.md)** follows a receiver through the original architecture, revised action head and training losses. The [role-pretraining appendix](research/final/how-the-models-work.md#appendix-how-role-pretraining-builds-a-reward) follows one snap from four alternative continuations to a frozen terminal reward.
+Given a formation at the snap and the game situation, this model samples how all 22 players move. Running the forward policy several times from the same formation produces different continuations. The research question is whether those samples capture both the movement of each position group and the variation seen across football plays.
 
-This is a research revision of the original model at `11693016fd6c3fc850b9fe353de8e4de912093cb`. The forward policy samples 60 consecutive movements for each of the 22 players. Every new frame uses the positions and velocities produced by the last draw. The original project author designed the lagged player encoder, bounded attention, global conditioning, latent SDE and football GFlowNet. Codex implemented the experimental repairs, training changes and evaluation.
+## How a play is generated
 
-## Current research checkpoints
+At each tracking tick, a player's encoder reads lagged teammate and opponent states through bounded attention and GRUs. A learned gate combines the player representation with game context. A latent stochastic differential equation (SDE) evolves that representation, and the action head predicts a correction to the incoming velocity and a Gaussian scale for each coordinate. The sampled move updates position, velocity and acceleration before the next tick. The original project author designed the lagged encoder, bounded attention, global conditioning, latent SDE and GFlowNet. Codex contributed the attention and motion repairs, training changes and evaluation. [Original design](https://github.com/moses-b-alexander/gen_play/tree/11693016fd6c3fc850b9fe353de8e4de912093cb) · [Worked example following one receiver](research/final/how-the-models-work.md)
 
-The [yardage model](research/final/yardage.pt) and [role-reward model](research/final/role.pt) start at the last tracking instant available by the annotated snap. Both were fitted from scratch on the same 160 plays from ten 2018 Patriots games. The role coefficients were fitted separately on 2017 and 2019 Patriots games. The [review](research/final/leakage-review.md) documents the historical exposure of the 2018 test set, each correction and its verification. The [reproduction commands](research/final/role-pretraining.md) rebuild these inputs and fit both models. Earlier checkpoints and evaluations are preserved under the tag `old-model-artifacts-2026-12-03`. Their trajectory scores belong to those earlier models.
+Training uses recorded trajectories. The forward and backward policies learn from trajectory balance, which compares their probabilities for a recorded path with its terminal reward. The forward policy also learns from the recorded next movement and short intervals of movement. At generation time, it feeds its own sampled movements back into the encoder. [Training losses and gradient paths](research/final/how-the-models-work.md#7-how-a-recorded-play-trains-the-policies)
 
-## Whole-game development split
+## Two terminal rewards
 
-The [data and training audit](research/season-audit.md) documents the 2018 dataset and missing-player checks. The new split contains 160 training plays from ten games, 28 validation plays from two games and 25 test plays from three games. The earlier local research bundle described below uses a different split. The native slider and standalone HTML export both support player trails.
+| Reward | What gives a recorded play a high score? |
+|---|---|
+| Yardage | More recorded yards gained, transformed by `sigmoid(yards / 10)`. |
+| Role | Movement and spacing close to the patterns learned for that position. Five measurements per position cover signed downfield displacement, absolute lateral displacement, distance traveled, and early and late changes in nearest-opponent distance. |
 
-The [paired reward experiment](research/paired-reward-results.md) compares two versions of the original GFlowNet. One learns from recorded yards gained. The other uses [40 learned coefficients covering eight positions](research/all-role-reward.md), fitted on similar 2017 and 2019 Patriots-game passes. Each reward got its own model-size, GRU-lag and training-loss search on the same 2018 games. The [experiment protocol](research/paired-reward-protocol.md) includes commands to rebuild the inputs, repeat the fits and open a side-by-side replay.
+The role-reward fit compares the recorded continuation with alternatives from the same starting formation to learn 40 coefficients across eight positions. In the published strict fit, the examples and the generator supplying alternatives came from the 2017 and 2019 Patriots games. The downstream policies trained separately on 2018 plays. [Worked role-pretraining example](research/final/how-the-models-work.md#appendix-how-role-pretraining-builds-a-reward) · [Coefficient file](research/final/all-role-fit.json)
 
-The [earlier tuning results](research/tuning-results.md) compare eight movement settings and seventeen hand-specified role rewards on the whole-game split. They include the two earlier fitted checkpoints and a validation replay on the original field.
+The published checkpoints cover both teams’ possessions. Each used the same 160 training plays from ten games. The development and test sets contain 28 and 25 plays, respectively, grouped by game. Older experiments had already used some of the later test plays. The historical comparisons also selected model size, lags and training length separately for each reward, so their results describe the two fitted systems. [Yardage checkpoint](research/final/yardage.pt) · [Role checkpoint](research/final/role.pt) · [Data and leakage audit](research/final/leakage-review.md) · [Historical results and limitations](research/paired-reward-results.md)
 
-## Run a trained play
+The earlier hand-specified reward sweep and its full score tables are available in the [archived tuning report](https://github.com/moses-b-alexander/gen_play/blob/704d884bbd5be11ad2c9efb943900ba6a89b17bf/research/tuning-results.md).
 
-The dashboard's **Data → Max Window** (`max_window` in the active configuration) sets how many steps a new research model generates after the snap. At 30 Hz the default of 60 gives two seconds. A window of 150 gives five seconds. For a window of *W* steps the data builder saves *W* + 1 physical frames including the snap, and training adds a source and sink for *W* + 3 rows. After changing the setting, rebuild the season inputs and fit a matching checkpoint in a fresh output directory. Playback of an existing checkpoint uses its saved window and matching starts. The published fits and scores below used 60.
+## Fit and replay
 
-In the local research bundle, use the existing project Python environment and run the following command from this directory. The viewer shows the recorded play above the selected GFlowNet sample. The step slider runs from the observed starting position through 60 movements. Select a player to highlight that player's trail in both panels. Vary `--seed` to change the draws, `--draws` to change the number of samples (four by default), and `--play` to select a different starting formation.
+Run commands from the repository root in the project's Python environment. The dashboard’s **Data → Max Window** (`max_window`) sets the number of generated transitions. For a window of *W*, each play contains the observed start and *W* following tracking frames. The native training table adds a source and a sink. When changing the window, rebuild the inputs and fit a checkpoint with that window. Playback uses the window stored in the checkpoint.
 
-```powershell
-python src/pipeline.py --motion-preview research/gfn_60.pt --starts research/starts_2018.npz --play 0 --seed 31
-```
-
-The same arguments work with `src/main.py` and its Run button. Add `--save-html play.html` for a standalone browser viewer on the same field. Add `--save-sample play.npz` to write one draw as an archive.
-
-## Fit the model
+To replay a published checkpoint with the corresponding Starts and References archives, first build its 2018 inputs from the StatsBomb data. In the viewer, select a player to follow the recorded and sampled trails. Use `--draws` for additional continuations and `--save-html play.html` to export the field and slider.
 
 ```powershell
-python src/pipeline.py --motion-fit research/training_pool.parquet --objective physical-window --reward yardage --epochs 1 --batch 4
+$env:PYTHONPATH = "src"
+python -m data.season_windows amf_open_data research/season2018.json season_run --snap-cutoff
+python src/pipeline.py --motion-preview research/final/yardage.pt --starts season_run/starts.npz --play 0 --seed 12345
 ```
 
-This runs the existing `train_bagged_model` and `train_model` entry points. The parquet is the 191-play 2018 training pool. The native split reserves two plays for validation. This bundle uses 63 native rows per play (source, 61 physical observations, sink). Research fitting checks that the input matches the configured window and learns the motion scale and formation features from its training split. It saves both trained policies and the fit configuration under `output`. CPU is the default. Pass `--device cuda` to train on a local GPU. The published experimental checkpoint used 48 updates of a planned three-epoch noise schedule. The ordinary entry point uses its own loader order, training schedule and validation rule, so a fresh fit is a replication with a different training run.
+Supply the official play charts, game index and tracking files under `amf_open_data`. The builder writes `references.npz` beside `starts.npz` and the viewer finds it there. The same motion arguments work with `src/main.py` and its **Run** button.
 
-Choose `--reward role` to replace recorded yardage with a positive training-calibrated role reward. It measures OL–DL spacing and opponent continuity, receiver–DB spacing, and role-group movement. Choose `--objective native` to use the original balance boundary plus next-action supervision. The physical-window configuration applies balance only to real physical transitions and also penalizes motion errors that accumulate across ten frames.
+A one-epoch fit on the prepared training partition uses the following command.
 
-## What changed
+```powershell
+python src/pipeline.py --motion-fit season_run/train.parquet --validation-ratio 0 --reward yardage --epochs 1 --batch 4 --seed 12345
+```
 
-1. **Attention.** Queries and values now interact within one play and frame. The original bounded cosine kernel, learned temperatures and projections are present. A residual connection carries each player's own input through attention while the delayed observations are still empty. The global gate computes its temperature separately for each player and frame.
-2. **Motion.** The original decoder predicts a bounded correction to incoming velocity and a Gaussian noise scale. The action moves the player once, then updates the position, velocity and acceleration used for the next prediction. The two lag sequences (teammates at 5 and 10 frames, opponents at 10 and 20) run through the original GRU. The latent SDE remains in the live path.
-3. **Training.** Forward and backward policies are both trained. The selected configuration combines trajectory balance with prediction of the recorded **outgoing** movement and the accumulated error over ten consecutive predictions. The latter two terms are supervised. The terminal reward is still recorded yardage in the selected checkpoint.
+The dashboard, pipeline, motion fit and playback all default to seed **31**. Use `--seed 12345` on either entry point to override it, including `python src/main.py --seed 12345` for an ordinary dashboard run. The ordinary flag sets the existing Python, NumPy and PyTorch random seeds. The research fit uses the project's `train_bagged_model` and `train_model` entry points. [Full published fit and verification commands](research/final/role-pretraining.md)
 
-Run `python -m pytest -q tests/test_motion.py` in the bundle for the attention and playback regressions. Source-only checkouts can use the bundle's `research` directory for the tracked starts, training pool and fitted checkpoint.
+## Data credit
 
-Tracking data come from the [Hudl / StatsBomb American Football Open Data repository](https://github.com/hudl/amf-open-data).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/HudlStatsbomb_Python_Dark.svg">
+  <img src="assets/HudlStatsbomb_Python_Light.svg" alt="Hudl StatsBomb" width="320">
+</picture>
+
+StatsBomb supplied the play charts and player-tracking data used in this project. **Citation** — StatsBomb. *StatsBomb American Football Open Data*. Hudl. [Official dataset and attribution guidance](https://github.com/hudl/amf-open-data)

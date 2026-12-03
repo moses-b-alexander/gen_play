@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 from pathlib import Path
 import sys
@@ -48,6 +49,10 @@ def run_pipeline() -> None:
     if "--motion-fit" in sys.argv or "--motion-preview" in sys.argv:
         from motion_run import run
         return run(sys.argv[1:])
+    parser = argparse.ArgumentParser(description="Run the active Gen Play configuration.", allow_abbrev=False)
+    parser.add_argument("--seed", type=int, default=os.environ.get("GEN_PLAY_DASHBOARD_SEED", 31),
+                        help="Random seed for Python, NumPy and PyTorch (default: %(default)s)")
+    options, _ = parser.parse_known_args()
     print("\n\nMain.\n\n")
     print(strftime("%Y-%m-%d | %H:%M:%S", localtime()))
     t0 = perf_counter()
@@ -68,9 +73,9 @@ def run_pipeline() -> None:
     torch.cuda.empty_cache()
     torch.serialization.add_safe_globals([dtyp])
 
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
+    random.seed(options.seed)
+    np.random.seed(options.seed)
+    torch.manual_seed(options.seed)
 
     pd.set_option("display.max_rows", 1000)
     pd.set_option("display.max_columns", 100)
@@ -187,7 +192,7 @@ def run_pipeline() -> None:
     )
 
     config_hps = { # TODO reorder these and check line lengths after
-        "seed": seed,
+        "seed": options.seed,
         "dtype": str(dtyp),
         "seasons": tsts,
         "season_count": len(tsts), "match_count": rcfg["match_count"],

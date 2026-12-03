@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import os
 from pathlib import Path
@@ -24,6 +25,13 @@ def index() -> None:
 
 
 if __name__ in {"__main__", "__mp_main__"}:
+    if "--motion-fit" not in sys.argv and "--motion-preview" not in sys.argv:
+        parser = argparse.ArgumentParser(description="Open the Gen Play control panel.", allow_abbrev=False)
+        parser.add_argument("--seed", type=int, help="Random seed for the pipeline launched by Run")
+        options, _ = parser.parse_known_args()
+        if options.seed is not None:
+            os.environ["GEN_PLAY_DASHBOARD_SEED"] = str(options.seed)
+
     try:
         import webview  # noqa: F401
         native = True
