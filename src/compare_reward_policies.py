@@ -9,12 +9,13 @@ import torch
 
 from ai.breakpoints import breakpoint_scores
 from ai.all_role_reward import AllRoleReward, MEASURES, ROLE_NAMES, measurements
-from ai.constants import player_state_slice
+from ai.constants import player_state_slice, x_axis, y_axis
 from ai.motion_sampling import load_policy, sample
 from ai.role_reward import COHORT_ROLES
 from ai.tuning_metrics import _aggregate, _calibrate, _role_metrics, _trajectory_metrics, _write_atomic
-from common.constants import team_players
+from common.constants import defense_slots, offense_slots
 from data.constants import field_scale
+from data.verify_final_cohorts import digest
 
 
 def _movement(draws, truth, valid, pairs):
@@ -24,10 +25,10 @@ def _movement(draws, truth, valid, pairs):
     if visible.any():
         targets = truth[-1, visible] - truth[0, visible]
         generated = draws[:, -1, visible] - draws[:, 0, visible]
-        result.update(tracked_abs_downfield=float(np.abs(targets[:, 0]).mean()),
-                      tracked_abs_lateral=float(np.abs(targets[:, 1]).mean()),
-                      generated_abs_downfield=float(np.abs(generated[..., 0]).mean()),
-                      generated_abs_lateral=float(np.abs(generated[..., 1]).mean()))
+        result.update(tracked_abs_downfield=float(np.abs(targets[:, x_axis]).mean()),
+                      tracked_abs_lateral=float(np.abs(targets[:, y_axis]).mean()),
+                      generated_abs_downfield=float(np.abs(generated[..., x_axis]).mean()),
+                      generated_abs_lateral=float(np.abs(generated[..., y_axis]).mean()))
     return result
 
 
@@ -53,7 +54,7 @@ def endpoint_coverage(draws, truth, observed):
 
 
 def club_motion(draws, truth, valid):
-    groups = {"defense": slice(0, team_players), "offense": slice(team_players, None)}
+    groups = {"defense": defense_slots, "offense": offense_slots}
     result = {}
     for side, slots in groups.items():
         selected = valid[0, slots] & valid[-1, slots]
@@ -102,9 +103,14 @@ def paired_metric(left, right, games, metric):
 
 
 def compare(inputs, policy_files, output, *, draws=16, seed=12091, batch=4, viewer=None, display=(),
-            geometry_fit=None, velocity_controls=False):
+            geometry_fit=None, geometry_cadence=6, velocity_controls=False, verified_inputs=None):
     if draws < 2:
         raise ValueError("Comparisons require at least two draws")
+    input_hashes = {name: digest(inputs / name) for name in ("records.json", "starts.npz", "references.npz")}
+    if verified_inputs:
+        verified = json.loads(verified_inputs.read_text())["season2018"]["inputs_sha256"]
+        if any(verified.get(name) != value for name, value in input_hashes.items()):
+            raise ValueError("Comparison inputs differ from the verified 2018 cohort.")
     rows = json.loads((inputs / "records.json").read_text())
     games = np.array([r["game"] for r in rows])
     splits = np.array([r["split"] for r in rows])
@@ -125,7 +131,12 @@ def compare(inputs, policy_files, output, *, draws=16, seed=12091, batch=4, view
     np.testing.assert_allclose(anchors[..., player_state_slice("position")] * field_scale, truth[:, 0], atol=3e-5)
     test_games = games[test]
     pairs = np.triu_indices(draws, k=1)
-    calibration = AllRoleReward.from_dict(json.loads(geometry_fit.read_text()), cadence=6) if geometry_fit else None
+    horizon = truth.shape[1] - 1
+    calibration = None
+    if geometry_fit:
+        calibration = AllRoleReward.from_dict(json.loads(geometry_fit.read_text()), cadence=geometry_cadence)
+        if calibration.steps != horizon:
+            raise ValueError(f"Role geometry calibration uses {calibration.steps} transitions, but references use {horizon}.")
     reports, played, details = {}, {}, {}
     models = {label: (path, None) for label, path in policy_files.items()}
     if velocity_controls:
@@ -169,7 +180,8 @@ def compare(inputs, policy_files, output, *, draws=16, seed=12091, batch=4, view
                         by_role[role][-1]["geometry_energy"] = per_role[role]
         reports[label] = dict(checkpoint_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                              overall=_aggregate(scores), by_role={k: _means(v) for k, v in by_role.items()},
-                             team_motion=_means(teams), checkpoints=breakpoint_scores(paths, truth, measured, 5),
+                             team_motion=_means(teams),
+                             checkpoints=breakpoint_scores(paths, truth, measured, min(5, horizon - 1)),
                              by_game={str(g): _aggregate([s for s, game in zip(scores, test_games) if game == g])
                                       for g in np.unique(test_games)})
         if control == "constant":
@@ -188,6 +200,8 @@ def compare(inputs, policy_files, output, *, draws=16, seed=12091, batch=4, view
             contrasts[f"{label} minus {other}"] = {
                 metric: paired_metric(details[label], details[other], test_games, metric) for metric in metrics}
     _write_atomic(output, dict(split="test", train_plays=len(train), test_plays=len(test), draws=draws,
+                               inputs_sha256=input_hashes, verified_inputs_sha256=digest(verified_inputs) if verified_inputs else None,
+                               horizon=horizon, all_role_geometry_cadence=calibration.cadence if calibration else None,
                                all_role_scale_sha256=hashlib.sha256(geometry_fit.read_bytes()).hexdigest() if geometry_fit else None,
                                draw_seed=seed, action_seed=seed + 1000003, batch=batch,
                                endpoint_range_nominal=(draws-1)/(draws+1),
@@ -204,7 +218,9 @@ if __name__ == "__main__":
     parser.add_argument("--policy", nargs=2, metavar=("LABEL", "CHECKPOINT"), action="append", required=True)
     parser.add_argument("--draws", type=int, default=16)
     parser.add_argument("--seed", type=int, default=12091)
-    parser.add_argument("--geometry-fit", type=Path, help="Frozen pretraining scales for equal-role scoring at cadence 6")
+    parser.add_argument("--geometry-fit", type=Path, help="Frozen pretraining scales for equal-role scoring")
+    parser.add_argument("--verified-inputs", type=Path, help="Require the raw-verified 2018 starts, futures and manifest.")
+    parser.add_argument("--geometry-cadence", type=int, default=6, help="Scoring stride in loaded fit (default: 6 frames)")
     parser.add_argument("--velocity-controls", action="store_true",
                         help="Include constant velocity and random acceleration using the first policy's training scale")
     parser.add_argument("--viewer", type=Path)
@@ -214,4 +230,5 @@ if __name__ == "__main__":
     if len(policies) != len(args.policy) or set(args.display) - policies.keys():
         parser.error("Supply unique policy names and select viewer labels from those names")
     compare(args.inputs, policies, args.output, draws=args.draws, seed=args.seed, viewer=args.viewer,
-            display=args.display or list(policies), geometry_fit=args.geometry_fit, velocity_controls=args.velocity_controls)
+            display=args.display or list(policies), geometry_fit=args.geometry_fit,
+            geometry_cadence=args.geometry_cadence, velocity_controls=args.velocity_controls, verified_inputs=args.verified_inputs)

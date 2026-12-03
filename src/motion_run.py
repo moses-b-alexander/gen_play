@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from ai.constants import action_dim
 from ai.motion_preset import parameters
 from ai.motion_sampling import load_policy, sample
 from ai.research_policy import ResearchPF
@@ -83,7 +84,7 @@ def run(args=None):
         physical = options.objective == "physical-window"
         hp = parameters(width=options.width, sde_width=options.sde_width, heads=options.heads,
                         teammate_lags=options.teammate_lags, opponent_lags=options.opponent_lags,
-                        dropout=options.dropout) | dict(motion_scale=[.001, .001], device=device, reward_kind=options.reward,
+                        dropout=options.dropout) | dict(motion_scale=[.001] * action_dim, device=device, reward_kind=options.reward,
                                  all_role_irl=frozen, role_cadence=options.role_cadence,
                                  energy_weight=options.energy_weight, energy_stride=options.energy_stride,
                                  physical_balance=physical, window_weight=options.window_weight if physical else 0.,

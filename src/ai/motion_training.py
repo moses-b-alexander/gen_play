@@ -96,6 +96,11 @@ def prepare_training(env, validation, forward, backward, fit_containers=None):
         if frozen_role is not None:
             from ai.all_role_reward import AllRoleReward
             reward = AllRoleReward.from_dict(frozen_role, cadence=forward.role_cadence)
+            if reward.steps != motion_steps:
+                raise ValueError(
+                    f"All-role reward uses {reward.steps} transitions, but this run uses {motion_steps}. "
+                    "Use a calibration fitted for this Max Window."
+                )
         elif coefficients is not None:
             from ai.role_reward import ROLE_GROUPS, WeightedRoleReward
             native = RolePathReward.fit(training_paths, roles)

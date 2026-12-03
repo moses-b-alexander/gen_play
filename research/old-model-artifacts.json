@@ -1,0 +1,36 @@
+{
+  "tag": "old-model-artifacts-2026-12-03",
+  "commit": "704d884bbd5be11ad2c9efb943900ba6a89b17bf",
+  "files": [
+    {
+      "path": "research/role-coefficients.json",
+      "status": "old",
+      "sha256": "9a3f25b05c7849f4689009e58fa9093bc10bea44318896efc67636ad18d94fdf"
+    },
+    {
+      "path": "research/checkpoints/balance_high_seed31.pt",
+      "status": "old",
+      "sha256": "147f56b10112276de6cbc97ee7277777fba2189c429d1251afa54e81a7e37bf1"
+    },
+    {
+      "path": "research/checkpoints/role_reward_soft_seed31.pt",
+      "status": "old",
+      "sha256": "ace8cad0b698177fbda26e008b4e24c9bd27e81407de56fa0ae0891bbeceaae6"
+    },
+    {
+      "path": "research/checkpoints/role_winner_seed31.pt",
+      "status": "old",
+      "sha256": "1f153722d0b5848cb1b25ce3779c9eab4915f0315dec0577fdb60c8b09580459"
+    },
+    {
+      "path": "research/checkpoints/yardage_winner_seed31.pt",
+      "status": "old",
+      "sha256": "2c4d697a16357d2f0b84f35eda9fd6b0716755c74175b83cfb4659d91be62dc6"
+    },
+    {
+      "path": "research/paired-reward/all-role-fit.json",
+      "status": "old",
+      "sha256": "4ea583faa5c452225d27b41774b6bfeb5f965b819b86c70eaabd77c8d82b6ec2"
+    }
+  ]
+}

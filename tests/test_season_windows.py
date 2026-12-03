@@ -134,3 +134,27 @@ def test_future_measurement_in_snap_bin_cannot_replace_missing_snap():
     np.testing.assert_array_equal(states[0], changed_states[0])
     np.testing.assert_array_equal(mask[0], changed_mask[0])
     assert roles == changed_roles
+
+
+def test_strict_snap_between_camera_frames_uses_only_the_measured_prefix():
+    play = tracking_play()
+    for track in play["tracks"]:
+        for step in track["steps"]:
+            step["time_since_snap"] += .01
+            step["timestamp"] += 10000
+    changed = deepcopy(play)
+    for track in changed["tracks"]:
+        for step in track["steps"]:
+            if step["time_since_snap"] > 0:
+                step["x"] += track["player"]["player_id"]
+    future_only = deepcopy(changed["tracks"][0])
+    future_only["player"]["player_id"] = 999
+    future_only["steps"] = [s for s in future_only["steps"] if s["time_since_snap"] > 0]
+    changed["tracks"].append(future_only)
+    original, seen, roles, origin = native_window(play, chart_row(), snap_cutoff=True)
+    revised, new_seen, new_roles, new_origin = native_window(changed, chart_row(), snap_cutoff=True)
+    np.testing.assert_array_equal(original[0], revised[0])
+    np.testing.assert_array_equal(seen[0], new_seen[0])
+    np.testing.assert_array_equal(origin, new_origin)
+    assert roles == new_roles
+    assert not np.array_equal(original[1], revised[1])

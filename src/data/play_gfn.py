@@ -241,7 +241,7 @@ class PlayEnv(Env):
         for df in dfs:
             mask_columns = df.columns.intersection(MOTION_OBSERVED_COLUMNS)
             if len(mask_columns) and len(mask_columns) != shape_players:
-                raise ValueError("Provide motion observation columns for all 22 players")
+                raise ValueError(f"Provide motion observation columns for all {shape_players} players")
             if len(mask_columns) and not df[MOTION_OBSERVED_COLUMNS].isin((0, 1)).all().all():
                 raise ValueError("Motion observation columns must be boolean")
             trjs = df.groupby(level=0, sort=False)

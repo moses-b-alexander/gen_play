@@ -3,7 +3,8 @@ import numpy as np
 import pandas as pd
 import torch
 
-from common.constants import dtyp, team_players
+from ai.constants import action_dim, x_axis, y_axis
+from common.constants import defense_slots, dtyp, offense_slots, team_players
 from data.constants import shape_players, x_field_max, y_mid, y_bnd
 from data.names import (
     action_colnames,
@@ -63,9 +64,9 @@ def tensorize_xy(
     te = torch.zeros((sdf.shape[0], team_players))
 
     xs = torch.tensor(
-        sdf[player_location_flattened_colnames[0::2]].astype(dtyp).values)
+        sdf[player_location_flattened_colnames[x_axis::action_dim]].astype(dtyp).values)
     ys = torch.tensor(
-        sdf[player_location_flattened_colnames[1::2]].astype(dtyp).values)
+        sdf[player_location_flattened_colnames[y_axis::action_dim]].astype(dtyp).values)
 
     sx, sy = dtyp(sdf.play_snap_x.iloc[1]), dtyp(sdf.play_snap_y.iloc[1])
     xs, ys = (
@@ -77,8 +78,8 @@ def tensorize_xy(
     ysf = ys.clone() if ys.size(1) == shape_players else te.clone()
 
     return (
-        (xsf[:, :team_players], xsf[:, team_players:]),
-        (ysf[:, :team_players], ysf[:, team_players:]),
+        (xsf[:, defense_slots], xsf[:, offense_slots]),
+        (ysf[:, defense_slots], ysf[:, offense_slots]),
         (
             np.round(sx * x_field_max, 0),
             np.round((sy * np.abs(y_bnd) + y_mid), 3)

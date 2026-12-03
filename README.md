@@ -1,6 +1,10 @@
 # Football GFlowNet at two seconds
 
-This is a research revision of the original model at `11693016fd6c3fc850b9fe353de8e4de912093cb`. From one observed post-snap frame, the forward policy samples 60 consecutive movements for each of the 22 players. Every new frame uses the positions and velocities produced by the last draw. The original project author designed the lagged player encoder, bounded attention, global conditioning, latent SDE and football GFlowNet. Codex implemented the experimental repairs, training changes and evaluation.
+This is a research revision of the original model at `11693016fd6c3fc850b9fe353de8e4de912093cb`. The forward policy samples 60 consecutive movements for each of the 22 players. Every new frame uses the positions and velocities produced by the last draw. The original project author designed the lagged player encoder, bounded attention, global conditioning, latent SDE and football GFlowNet. Codex implemented the experimental repairs, training changes and evaluation.
+
+## Current research checkpoints
+
+The [yardage model](research/final/yardage.pt) and [role-reward model](research/final/role.pt) start at the last tracking instant available by the annotated snap. Both were fitted from scratch on the same 160 plays from ten 2018 Patriots games. The role coefficients were fitted separately on 2017 and 2019 Patriots games. The [review](research/final/leakage-review.md) documents the historical exposure of the 2018 test set, each correction and its verification. The [reproduction commands](research/final/role-pretraining.md) rebuild these inputs and fit both models. Earlier checkpoints and evaluations are preserved under the tag `old-model-artifacts-2026-12-03`. Their trajectory scores belong to those earlier models.
 
 ## Whole-game development split
 
@@ -28,7 +32,7 @@ The same arguments work with `src/main.py` and its Run button. Add `--save-html 
 python src/pipeline.py --motion-fit research/training_pool.parquet --objective physical-window --reward yardage --epochs 1 --batch 4
 ```
 
-This runs the existing `train_bagged_model` and `train_model` entry points. The parquet is the 191-play 2018 training pool. The native split reserves two plays for validation. Research fitting accepts complete 63-row native windows per play (source, 61 physical observations, sink), and learns the motion scale and formation features from its training split. It saves both trained policies and the fit configuration under `output`. CPU is the default. Pass `--device cuda` to train on a local GPU. The published experimental checkpoint used 48 updates of a planned three-epoch noise schedule. The ordinary entry point uses its own loader order, training schedule and validation rule, so a fresh fit is a replication with a different training run.
+This runs the existing `train_bagged_model` and `train_model` entry points. The parquet is the 191-play 2018 training pool. The native split reserves two plays for validation. This bundle uses 63 native rows per play (source, 61 physical observations, sink). Research fitting checks that the input matches the configured window and learns the motion scale and formation features from its training split. It saves both trained policies and the fit configuration under `output`. CPU is the default. Pass `--device cuda` to train on a local GPU. The published experimental checkpoint used 48 updates of a planned three-epoch noise schedule. The ordinary entry point uses its own loader order, training schedule and validation rule, so a fresh fit is a replication with a different training run.
 
 Choose `--reward role` to replace recorded yardage with a positive training-calibrated role reward. It measures OL–DL spacing and opponent continuity, receiver–DB spacing, and role-group movement. Choose `--objective native` to use the original balance boundary plus next-action supervision. The physical-window configuration applies balance only to real physical transitions and also penalizes motion errors that accumulate across ten frames.
 

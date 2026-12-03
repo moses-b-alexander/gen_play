@@ -1,8 +1,10 @@
 """Regression checks for masks, frozen role calibration and preference optimization."""
+import json
 from pathlib import Path
 import sys
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -11,7 +13,9 @@ from ai.constants import state_dim
 from ai.role_reward import NATIVE_TO_COHORT, POSITION, POST_SNAP, ROLE, COHORT_ROLES
 from common.constants import all_players, fps
 from data.constants import field_scale
-from fit_all_role_irl import PRIOR, donor_bank, optimize
+from fit_all_role_irl import PRIOR, TRAIN_FAMILIES, choice_features, donor_bank, optimize, validate_proposal_receipt
+from fit_external_role_proposal import PROPOSAL_RECIPE, PROVENANCE_VERSION, digest, fit as fit_proposer
+from final_reward_fits import parameters_only
 
 
 def fixture():
@@ -76,3 +80,70 @@ def test_donor_transfers_use_only_different_training_games():
     for row,pair in enumerate(speeds):
         allowed = {3,4} if row<2 else {1,2} if row<4 else {1,2,3,4}
         assert set(pair).issubset(allowed)
+
+    ids = np.array(list("abcdef"))
+    masks = np.broadcast_to(mask, truth.shape[:-1])
+    role_rows = np.broadcast_to(roles, truth.shape[:1] + roles.shape)
+    ordered, _ = donor_bank(truth, masks, role_rows, games, splits, 2, 191, play_ids=ids)
+    # Remove the audit play and permute every remaining input row.
+    order = np.array([4, 2, 3, 1, 0])
+    permuted, _ = donor_bank(truth[order], masks[order], role_rows[order], games[order],
+                             splits[order], 2, 191, play_ids=ids[order])
+    np.testing.assert_array_equal(permuted, ordered[order])
+
+
+def test_external_proposal_receipt_checks_checkpoint_train_plays_and_games():
+    records = [
+        dict(id="external-fit", game="2017_fit", split="train"),
+        dict(id="external-dev", game="2019_dev", split="val"),
+    ]
+    config = dict(
+        **PROPOSAL_RECIPE, provenance_version=PROVENANCE_VERSION,
+        training_plays={"external-fit": "2017_fit"},
+    )
+    receipt = dict(config=config, checkpoint_sha256="test-hash")
+    validate_proposal_receipt(receipt, records, config, "test-hash")
+
+    with pytest.raises(ValueError, match="does not match"):
+        validate_proposal_receipt(receipt, records, config, "other-hash")
+    with pytest.raises(ValueError, match="match the external train"):
+        altered = config | {"training_plays": config["training_plays"] | {"external-dev": "2019_dev"}}
+        validate_proposal_receipt(receipt | {"config": altered}, records, altered, "test-hash")
+    with pytest.raises(ValueError, match="match the external train"):
+        altered = config | {"training_plays": {"external-fit": "2018_fit"}}
+        validate_proposal_receipt(receipt | {"config": altered}, records, altered, "test-hash")
+
+
+def test_external_choices_keep_the_same_objective_without_a_transfer_policy():
+    paths, roles, observed = fixture()
+    truth = paths[:1]
+    yardage = paths[None]
+    donor = (paths + 1)[None]
+    transfer = (paths - 1)[None]
+    arguments = truth, roles[None], observed[None], yardage
+    strict, _, eligible = choice_features(*arguments, None, donor, 10, None)
+    historical, _, old_eligible = choice_features(*arguments, transfer, donor, 10, None)
+    np.testing.assert_array_equal(strict, historical[:, :len(TRAIN_FAMILIES)])
+    np.testing.assert_array_equal(eligible, old_eligible[:, :len(TRAIN_FAMILIES)])
+
+
+def test_proposal_fit_checks_verified_bytes_before_reading_examples(tmp_path):
+    records = tmp_path / "records.json"
+    frame = tmp_path / "train.parquet"
+    records.write_text("[]")
+    frame.write_bytes(b"verified samples")
+    receipt = tmp_path / "verified.json"
+    hashes = {p.name: digest(p) for p in (records, frame)}
+    receipt.write_text(json.dumps({"external": {"inputs_sha256": hashes}}))
+    frame.write_bytes(b"same IDs, different samples")
+    with pytest.raises(ValueError, match="verified raw reconstruction"):
+        fit_proposer(tmp_path, tmp_path / "new", "cpu", receipt)
+
+
+def test_audit_scores_are_excluded_from_the_staged_role_reward():
+    fit = json.loads((ROOT / "research/final/all-role-fit.json").read_text())
+    params = parameters_only(fit)
+    fit["audit"] = {"perturbed": 1e9}
+    fit["cadences"][str(fit["default_cadence"])]["validation_grid"] = []
+    assert parameters_only(fit) == params
+    assert set(params["cadences"][str(fit["default_cadence"])]) == {"median", "scale", "neutral", "weights"}

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ai.constants import x_axis
 from common.constants import all_players, team_players
 
 from ai.role_reward import (DB, DL, FEATURES, LINE_FEATURES, OL, RECEIVER_FEATURES, TE,
@@ -95,7 +96,7 @@ def _role_measurements(paths_yards, roles):
     roles = np.broadcast_to(roles, (len(paths), all_players))
     calibrated = features(paths, roles)
     offense = np.arange(all_players) >= team_players
-    displacement = paths[:, -1, :, 0] - paths[:, 0, :, 0]
+    displacement = paths[:, -1, :, x_axis] - paths[:, 0, :, x_axis]
     direction = []
     # Tracking preprocessing orients every offense toward positive x.
     for mask in (offense & (roles == OL), offense & np.isin(roles, (WR, TE)),

@@ -2,7 +2,7 @@
 import os
 import torch
 from data.constants import native_role_names, state_mapping
-from data.names import play_state_colnames, player_state_colnames
+from data.names import action_axes, play_state_colnames, player_state_colnames
 
 
 torch_deterministic = os.environ.get("GEN_PLAY_DETERMINISTIC", "0") == "1"
@@ -13,7 +13,9 @@ if torch_deterministic:  torch.use_deterministic_algorithms(True)
 global_dim, agent_dim = len(play_state_colnames), len(player_state_colnames[0])
 state_dim = global_dim + agent_dim
 
-action_dim = 2
+action_dim = len(action_axes)
+x_axis = action_axes.index("x")
+y_axis = action_axes.index("y")
 
 state_index = {spec[1]: index for index, spec in state_mapping.items()}
 
@@ -44,8 +46,10 @@ play_tensor_indices = {
 
 _player_fields = {
     "role": tuple(f"player_position_{role.lower()}" for role in native_role_names),
-    "acceleration": ("player_ax", "player_ay"), "position": ("player_x", "player_y"),
-    "velocity": ("player_vx", "player_vy"), "x": ("player_ax", "player_vx", "player_x"),
+    "acceleration": tuple(f"player_a{axis}" for axis in action_axes),
+    "position": tuple(f"player_{axis}" for axis in action_axes),
+    "velocity": tuple(f"player_v{axis}" for axis in action_axes),
+    "x": ("player_ax", "player_vx", "player_x"),
     "y": ("player_ay", "player_vy", "player_y", "player_yabs"),
     "team": ("player_defense", "player_offense"), "snap": ("player_pre_snap", "player_post_snap"),
 }

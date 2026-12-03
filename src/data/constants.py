@@ -137,8 +137,9 @@ state_mapping = {
     47: ("bool", "player_offense", False, True, "bernoulli"),
 }
 
-native_role_names = tuple(spec[1].removeprefix("player_position_").upper()
-                          for spec in state_mapping.values() if spec[1].startswith("player_position_"))
+native_role_names = tuple(state_mapping[index][1].removeprefix("player_position_").upper()
+                          for index in sorted(state_mapping)
+                          if state_mapping[index][1].startswith("player_position_"))
 
 season_count = 1
 match_count = 15

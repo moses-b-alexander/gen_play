@@ -7,7 +7,7 @@ from ai.constants import (
     player_features_slice, player_state_slice, state_dim, state_index, state_slice,
 )
 from ai.research_policy import ResearchPF
-from common.constants import all_players, team_players
+from common.constants import all_players, defense_slots, offense_slots, team_players
 from data.constants import field_scale
 
 
@@ -20,7 +20,7 @@ _VELOCITY = player_state_slice("velocity")
 _POSITION = player_state_slice("position")
 _LATERAL_POSITION = state_index["player_y"]
 _ABS_LATERAL_POSITION = state_index["player_yabs"]
-_TEAM_SLICES = (slice(0, team_players), slice(team_players, all_players))
+_TEAM_SLICES = (defense_slots, offense_slots)
 
 
 def single_time_encoding(model, history, t, eplay, eclock):

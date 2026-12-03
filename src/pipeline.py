@@ -111,14 +111,10 @@ def run_pipeline() -> None:
     df_u_f = pd.concat(unified_dfs_f, axis=0, ignore_index=False)
     df_u_f = df_u_f.copy()
 
-    df_u_f = postprocess_df(
-        df_u_f,
-        **(
-            rcfg["postprocess_kwargs"] |
-            dict(mw=min(rcfg["postprocess_kwargs"]["mw"], max_play_frames))
-        ),
-        add_xrec=False, skip_reward=False
+    postprocess_kwargs = rcfg["postprocess_kwargs"] | dict(
+        mw=min(rcfg["postprocess_kwargs"]["mw"], max_play_frames)
     )
+    df_u_f = postprocess_df(df_u_f, **postprocess_kwargs, add_xrec=False, skip_reward=False)
     df_u_f = df_u_f.copy()
 
     num_timesteps = max(df_u_f.index.get_level_values(1).tolist())
@@ -207,7 +203,7 @@ def run_pipeline() -> None:
         "trajectory_count": num_plays,
         "batch_size": rcfg["schedule_args"]["bs"],
         "epoch_count": rcfg["schedule_args"]["ne"],
-        "frequency": fps, "window_cap": rcfg["postprocess_kwargs"]["mw"],
+        "frequency": fps, "window_cap": postprocess_kwargs["mw"],
         "timestep_count": num_timesteps,
         "player_count": shape_players,
         "input_dimension": state_dim,

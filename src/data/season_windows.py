@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ai.constants import action_dim, global_dim, player_state_slice, state_dim, state_index
-from common.constants import all_players, fps, team_players
+from ai.constants import action_dim, global_dim, player_state_slice, state_dim, state_index, y_axis
+from common.constants import all_players, defense_slots, fps, offense_slots, team_players
 from data.constants import field_scale, fstv, lstv, motion_frames, motion_rows, motion_steps, native_role_names, reward_beta
 from data.names import action_flattened_colnames, metadata_colnames, play_state_colnames, player_state_colnames, reward_colname
 
@@ -21,14 +21,18 @@ VELOCITY = player_state_slice("velocity")
 ACCELERATION = player_state_slice("acceleration")
 
 
-def sample_tracks(play, steps=motion_steps):
+def sample_tracks(play, steps=motion_steps, *, snap_cutoff=False):
     """Identify slots at the snap and carry the last measured point forward through camera gaps."""
     tracks = {}
-    first_post = min(step["timestamp"] for track in play["tracks"] for step in track["steps"]
-                     if step["time_since_snap"] >= 0)
+    times = (step for track in play["tracks"] for step in track["steps"])
+    if snap_cutoff:
+        anchor_time = max(step["timestamp"] for step in times if step["time_since_snap"] <= 0)
+    else:
+        anchor_time = min(step["timestamp"] for step in times if step["time_since_snap"] >= 0)
     for track in play["tracks"]:
         player = track["player"]
-        prefix = [s for s in track["steps"] if s["timestamp"] <= first_post]
+        prefix = [s for s in track["steps"] if s["timestamp"] <= anchor_time
+                  and (not snap_cutoff or s["time_since_snap"] <= 0)]
         if not prefix:
             continue
         pid = int(player["player_id"])
@@ -36,8 +40,8 @@ def sample_tracks(play, steps=motion_steps):
             raise ValueError("Ambiguous track identity at the snap")
         observations = {}
         for s in track["steps"]:
-            ix = round((s["timestamp"] - first_post) * fps / 1e6)
-            if s["timestamp"] > first_post and ix == 0:
+            ix = round((s["timestamp"] - anchor_time) * fps / 1e6)
+            if ix <= 0 and (s["timestamp"] > anchor_time or (snap_cutoff and s["time_since_snap"] > 0)):
                 continue
             if ix > steps or s.get("x") is None or s.get("y") is None:
                 continue
@@ -56,13 +60,17 @@ def sample_tracks(play, steps=motion_steps):
         tracks[pid] = (side, player["position_code"], observations, observations[max(available)])
     order = sorted(tracks, key=lambda pid: (tracks[pid][0], *tracks[pid][3], pid))
     if len(order) != all_players or sum(tracks[p][0] for p in order) != team_players:
-        raise ValueError("Expected 11 observed players per team at the snap")
+        raise ValueError(f"Expected {team_players} observed players per team at the snap")
     paths = np.empty((steps + 3, all_players, action_dim))
     observed = np.zeros((steps + 3, all_players), dtype=bool)
     for j, pid in enumerate(order):
         obs = tracks[pid][2]
         earlier = [i for i in obs if i < -2]
         last = obs[max(earlier)] if earlier else None
+        if snap_cutoff and last is None:
+            # If the camera starts during the two history frames, use the earliest
+            # measurement already known by the snap. Padded frames remain unobserved.
+            last = obs[min(i for i in obs if i <= 0)]
         for i in range(-2, steps + 1):
             if i in obs:
                 last = obs[i]
@@ -74,8 +82,8 @@ def sample_tracks(play, steps=motion_steps):
     return paths, observed, roles
 
 
-def native_window(play, row):
-    full, visible, roles = sample_tracks(play)
+def native_window(play, row, *, snap_cutoff=False):
+    full, visible, roles = sample_tracks(play, snap_cutoff=snap_cutoff)
     origin = np.array([row.play_yardline, row.play_snap_y - FIELD_HALF])
     xy = (full - origin) / SCALE
     delta = np.diff(xy, axis=0)
@@ -104,8 +112,9 @@ def native_window(play, row):
     physical[..., state_index["player_post_snap"]] = 1
     physical[..., VELOCITY] = delta[1:]
     physical[..., POSITION] = xy[2:]
-    physical[..., state_index["player_yabs"]] = abs(xy[2:, :, 1])
-    physical[:, :team_players, state_index["player_defense"]] = physical[:, team_players:, state_index["player_offense"]] = 1
+    physical[..., state_index["player_yabs"]] = abs(xy[2:, :, y_axis])
+    physical[:, defense_slots, state_index["player_defense"]] = 1
+    physical[:, offense_slots, state_index["player_offense"]] = 1
     if not np.isfinite(physical).all():
         raise ValueError("Missing physical state or pre-play context")
     return physical, visible[2:], roles, origin
@@ -129,7 +138,7 @@ def native_frame(uid, states, mask, yards):
     return frame
 
 
-def build(data, manifest, out, *, seasons=(2018,), write_training=True):
+def build(data, manifest, out, *, seasons=(2018,), write_training=True, snap_cutoff=False):
     split = json.loads(manifest.read_text())
     members = {u: k for k, ids in split.items() for u in ids}
     if len(members) != sum(map(len, split.values())):
@@ -150,6 +159,15 @@ def build(data, manifest, out, *, seasons=(2018,), write_training=True):
         path = data / "tracking" / item["url"].split("/")[-1]
         with gzip.open(path, "rt", encoding="utf-8") as f:
             game = json.load(f)
+        if snap_cutoff:
+            team_ids = {game[side]["team_id"] for side in ("home_team", "away_team")}
+            brady_team_ids = {t["team_id"] for p in game["plays"] for t in p["tracks"]
+                              if t["player"]["name"] == "Tom Brady"}
+            patriots = [game[side] for side in ("home_team","away_team")
+                        if game[side]["nfl_team_id"] == "NE"]
+            if (len(patriots) != 1 or brady_team_ids != {patriots[0]["team_id"]}
+                    or int(item["nfl_game_id"].split("_")[0]) not in (2017, 2018, 2019)):
+                raise ValueError("Expected a 2017–2019 Patriots game with Brady tracked for New England.")
         if game["frequency"] != fps or game["units"] != "yards":
             raise ValueError("Unexpected tracking units or frequency")
         for play in game["plays"]:
@@ -160,8 +178,15 @@ def build(data, manifest, out, *, seasons=(2018,), write_training=True):
                 raise ValueError("Duplicate play")
             seen.add(uid)
             row = chart.loc[uid]
-            states, mask, pos, origin = native_window(play, row)
-            records.append(dict(id=uid, game=item["nfl_game_id"], file=path.name, split=members[uid]))
+            if snap_cutoff and (row.gsis_game_id != item["nfl_game_id"] or
+                    {row.play_offense_team_id, row.play_defense_team_id} != team_ids or
+                    row.play_offense_team_id != play["play_offense_team_id"]):
+                raise ValueError("Chart and tracking game or team ownership disagree.")
+            states, mask, pos, origin = native_window(play, row, snap_cutoff=snap_cutoff)
+            record = dict(id=uid, game=item["nfl_game_id"], file=path.name, split=members[uid])
+            if snap_cutoff:
+                record["anchor"] = "last_at_or_before_snap"
+            records.append(record)
             anchors.append(states[0])
             masks.append(mask)
             origins.append(origin)
@@ -185,5 +210,7 @@ if __name__ == "__main__":
     parser.add_argument("data", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--snap-cutoff", action="store_true",
+                        help="Use the last tracking frame available by the snap and verify Patriots game identity.")
     args = parser.parse_args()
-    build(args.data, args.manifest, args.out)
+    build(args.data, args.manifest, args.out, snap_cutoff=args.snap_cutoff)

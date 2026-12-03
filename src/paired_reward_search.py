@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from ai.constants import action_dim
 from ai.motion_preset import parameters
 from ai.research_policy import ResearchPF
 from ai.train import train_bagged_model
@@ -91,9 +92,13 @@ def training_data(inputs):
     evaluation = {r["game"] for r in rows if r["split"] != "train"}
     frame = pd.read_parquet(inputs / "train.parquet")
     ids = {r["id"] for r in rows if r["split"] == "train"}
-    if games & evaluation or set(frame.index.get_level_values(0)) != ids:
+    if (len({r["id"] for r in rows}) != len(rows) or games & evaluation
+            or set(frame.index.get_level_values(0)) != ids):
         raise ValueError("Training IDs and full-game splits must match the season manifest.")
-    if not frame.groupby(level=0).size().eq(motion_rows).all() or len(ids) % BATCH:
+    expected = np.arange(1, motion_rows + 1)
+    if (not ids or len(ids) % BATCH or not frame.index.is_unique
+            or any(not np.array_equal(group.index.get_level_values(1), expected)
+                   for _, group in frame.groupby(level=0, sort=False))):
         raise ValueError("Expected complete configured windows and whole training batches.")
     return frame, len(ids)
 
@@ -139,7 +144,7 @@ def fit(options):
     base = parameters(width=setting.width, sde_width=setting.sde_width, heads=setting.heads,
                       teammate_lags=setting.teammate_lags, opponent_lags=setting.opponent_lags,
                       dropout=setting.dropout)
-    hp = base | dict(device=device, motion_scale=[.001, .001], physical_balance=True, reward_kind=options.arm,
+    hp = base | dict(device=device, motion_scale=[.001] * action_dim, physical_balance=True, reward_kind=options.arm,
                      window_weight=setting.window_weight, balance_weight=setting.balance_weight,
                      energy_weight=setting.energy_weight, energy_stride=setting.energy_stride,
                      all_role_irl=frozen, role_cadence=setting.role_cadence if is_role else None,

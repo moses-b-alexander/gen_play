@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from ai.constants import action_dim
 from ai.motion_preset import parameters
 from ai.breakpoints import interior_steps
 from ai.research_policy import ResearchPF
@@ -50,7 +51,7 @@ def train_candidate(frame, spec, directory, device):
     np.random.seed(seed)
     random.seed(seed)
     lr, window, balance = SETTINGS[spec["setting"]]
-    hp = parameters() | dict(device=device, motion_scale=[.001, .001], physical_balance=True,
+    hp = parameters() | dict(device=device, motion_scale=[.001] * action_dim, physical_balance=True,
                              reward_kind=spec["reward"], role_profile=spec["profile"],
                              window_weight=window, balance_weight=balance)
     with (directory / "train.log").open("w", buffering=1) as output, redirect_stdout(output):

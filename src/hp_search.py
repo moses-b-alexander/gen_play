@@ -77,7 +77,7 @@ from common.constants import dtyp
 from common.devices import learning_device
 from common.dirs import processed_dir
 from data.constants import (
-    max_deltas, reward_sign, shape_players, x_field_max,
+    max_deltas, max_play_frames, reward_sign, shape_players, x_field_max,
 )
 from data.processing import postprocess_df, set_reward, split_df
 from run_config import (
@@ -86,7 +86,7 @@ from run_config import (
 
 # Fixed (not searched) values, sourced from run_config so this file can't
 # silently drift from the dashboard/main.py defaults again.
-_FIXED_MAX_WINDOW = int(load_active_config()["max_window"])
+_FIXED_MAX_WINDOW = min(int(load_active_config()["max_window"]), max_play_frames)
 _FIXED_WDR = float(_RC_DEFAULTS["weight_decay_rate"])
 _FIXED_DECODER_MIN_STDV = float(_RC_DEFAULTS["decoder_min_stdv"])
 _FIXED_DECODER_MAX_STDV = float(_RC_DEFAULTS["decoder_max_stdv"])

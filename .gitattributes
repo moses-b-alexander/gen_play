@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# The final receipts attest to the exact published file bytes on every platform.
+research/final/*.json -text whitespace=cr-at-eol

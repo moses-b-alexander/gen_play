@@ -15,6 +15,7 @@ from ai.motion_sampling import load_policy, sample
 from ai.role_reward import COHORT_ROLES, ROLE_GROUPS, RolePathReward, WeightedRoleReward
 from ai.tuning_metrics import _observed_role_features, _write_atomic
 from common.constants import all_players, team_players
+from fit_external_role_proposal import EXTERNAL_MANIFEST, PROPOSAL_RECIPE, PROVENANCE_VERSION, digest, training_plays
 
 
 CADENCES = (3, 6, 10)
@@ -22,10 +23,6 @@ TRAIN_FAMILIES = ("yardage", "donor", *ROLE_NAMES)
 FAMILIES = (*TRAIN_FAMILIES, "role_policy")
 PRIOR = np.full(len(FEATURE_NAMES), 1. / len(FEATURE_NAMES))
 STRENGTH = .5  # Native log-reward strength; the historical comparison uses the same value.
-
-
-def digest(file):
-    return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
 def read_inputs(inputs):
@@ -42,6 +39,8 @@ def read_inputs(inputs):
     with np.load(inputs / "starts.npz") as starts, np.load(inputs / "references.npz") as ref:
         if list(starts["ids"]) != ids or list(ref["ids"]) != ids:
             raise ValueError("Anchor, reference and manifest order must agree.")
+        if "game" in starts and not np.array_equal(starts["game"], games):
+            raise ValueError("Anchor games and manifest games must agree.")
         anchors, names = starts["anchors"], starts["roles"]
         truth, observed = ref["truth"], ref["observed"]
     return ids, games, splits, anchors, names, truth, observed
@@ -71,14 +70,20 @@ def policy_bank(checkpoint, inputs, cache, key, draws, seed, batch):
     return paths
 
 
-def donor_bank(truth, observed, roles, games, splits, draws, seed):
+def donor_bank(truth, observed, roles, games, splits, draws, seed, *, play_ids=None):
     """Transplant coordinated movements from similarly aligned training formations."""
     rng = np.random.default_rng(seed)
     pool = np.flatnonzero((splits == "train") & observed.all(axis=(1, 2)))
+    if play_ids is not None:
+        play_ids = np.asarray(play_ids)
+        pool = pool[np.argsort(play_ids[pool])]
     personnel = np.stack([(roles == r).sum(axis=1) for r in COHORT_ROLES], axis=1)
     result = np.empty((len(truth), draws, *truth.shape[1:]), dtype=np.float32)
     swaps = []
     for i in range(len(truth)):
+        if play_ids is not None:
+            key = hashlib.sha256(f"{seed}/{play_ids[i]}".encode()).digest()
+            rng = np.random.default_rng(int.from_bytes(key[:8], "little"))
         donors = pool[games[pool] != games[i]]
         if len(donors) < draws:
             raise ValueError("Too few complete out-of-game training donors.")
@@ -106,19 +111,47 @@ def donor_bank(truth, observed, roles, games, splits, draws, seed):
                         max_position_label_mismatches=int(max(swaps)))
 
 
+def external_draws(checkpoint, anchors, ids, splits, draws, seed, batch):
+    """Sample each fold in a stable order so other folds cannot change its random draws."""
+    policy = load_policy(checkpoint, "cpu")
+    paths = None
+    ids = np.asarray(ids)
+    for number, fold in enumerate(("train", "val", "test")):
+        indices = np.flatnonzero(splits == fold)
+        indices = indices[np.argsort(ids[indices])]
+        generated = sample(policy, anchors[indices], draws=draws, batch=batch, seed=seed + number * 1000003)
+        if paths is None:
+            paths = np.empty((len(ids), *generated.shape[1:]), dtype=generated.dtype)
+        paths[indices] = generated
+    return paths
+
+
+def validate_proposal_receipt(receipt, records, checkpoint_config, checkpoint_hash):
+    config = receipt.get("config", {})
+    if receipt.get("checkpoint_sha256") != checkpoint_hash or config != checkpoint_config:
+        raise ValueError("External proposal checkpoint does not match its provenance receipt.")
+    if config.get("provenance_version") != PROVENANCE_VERSION or any(
+        config.get(key) != value for key, value in PROPOSAL_RECIPE.items()
+    ):
+        raise ValueError("Expected the fixed external native yardage proposal recipe.")
+    plays = config.get("training_plays", {})
+    if not plays or plays != training_plays(records) or any(
+        not game.startswith(("2017_", "2019_")) for game in plays.values()
+    ):
+        raise ValueError("Proposal provenance must match the external train plays and games exactly.")
+
+
 def choice_features(truth, roles, observed, yardage, role_policy, donors, cadence, pilot):
     n, draws = yardage.shape[:2]
-    shape = (n, len(FAMILIES), draws + 1)
+    families = TRAIN_FAMILIES if role_policy is None else FAMILIES
+    shape = (n, len(families), draws + 1)
     raw = np.full((*shape, len(FEATURE_NAMES)), np.nan)
     pilot_scores = np.full(shape, np.nan)
     eligible = np.ones(shape[:2], dtype=bool)
-    codes = np.vectorize(COHORT_ROLES.index)(roles)
     for i in range(n):
         reference, name, mask = truth[i], roles[i], observed[i]
-        role_code = codes[i]
-        usable = _observed_role_features(role_code, mask)
         buffers = []
-        for f, family in enumerate(FAMILIES):
+        for f, family in enumerate(families):
             if family in ROLE_NAMES:
                 slots = name == family
                 eligible[i, f] = slots.any() and mask[[0, -1]][:, slots].all(axis=0).any()
@@ -129,14 +162,16 @@ def choice_features(truth, roles, observed, yardage, role_policy, donors, cadenc
         packed = np.concatenate([reference[None], *buffers])
         raw_i = measurements(packed, name, mask, cadence)
         raw[i, :, 0] = raw_i[0]
-        raw[i, :, 1:] = raw_i[1:].reshape(len(FAMILIES), draws, -1)
+        raw[i, :, 1:] = raw_i[1:].reshape(len(families), draws, -1)
         if pilot is not None:
             # The historical three-group reward has its own fixed sampling frequency.
+            role_code = np.array([COHORT_ROLES.index(role) for role in name])
+            usable = _observed_role_features(role_code, mask)
             grouped = pilot.group_penalties(packed, role_code, usable)
             if np.isfinite(grouped[0]).any():
                 values = pilot.log_reward(grouped)
                 pilot_scores[i, :, 0] = values[0]
-                pilot_scores[i, :, 1:] = values[1:].reshape(len(FAMILIES), draws)
+                pilot_scores[i, :, 1:] = values[1:].reshape(len(families), draws)
     return raw, pilot_scores, eligible
 
 
@@ -243,14 +278,22 @@ def fit_cadence(raw, eligible, pilot_scores, games, splits, cadence):
     all_logits = {"equal": -temp * (costs @ PRIOR), "fitted": -temp * (costs @ w)}
     if pilot_scores is not None:
         all_logits["pilot"] = temp * pilot_scores / STRENGTH
+    families = FAMILIES[:raw.shape[1]]
     entry["validation"] = {name:{family:metrics(scores[:,j],games,dev & eligible[:,j])
-                                 for j,family in enumerate(FAMILIES)} for name,scores in all_logits.items()}
+                                 for j,family in enumerate(families)} for name,scores in all_logits.items()}
     return entry, all_logits
 
 
 def run(args):
     inputs, output = args.inputs.resolve(), args.output.resolve()
     args.cache.mkdir(parents=True, exist_ok=True)
+    if args.strict_proposal:
+        from data.verify_final_cohorts import FILES
+        if not args.verified_inputs:
+            raise ValueError("Strict pretraining requires the raw-source verification receipt.")
+        external_hashes = json.loads(args.verified_inputs.read_text())["external"]["inputs_sha256"]
+        if {name: digest(inputs / name) for name in FILES} != external_hashes:
+            raise ValueError("External inputs changed after raw-source verification.")
     ids, games, splits, anchors, roles, truth, observed = read_inputs(inputs)
     if args.draws < 2:
         raise ValueError("Each proposal family needs at least two draws.")
@@ -258,15 +301,42 @@ def run(args):
         raise ValueError("Specify a positive CPU batch size.")
     torch.set_num_threads(2)
     checkpoints = args.checkpoints
-    names = ("balance_high_seed31.pt", "role_reward_soft_seed31.pt")
-    policies = [policy_bank(checkpoints / name, inputs, args.cache, family, args.draws,
-                            args.seed, args.batch)
-                for name,family in zip(names, ("yardage", "role_policy"))]
+    if args.strict_proposal:
+        if args.pilot:
+            raise ValueError("The historical pilot cannot be used in strict external mode.")
+        names = ("model.pt",)
+        receipt = json.loads((checkpoints / "provenance.json").read_text())
+        records = json.loads((inputs / "records.json").read_text())
+        path = checkpoints / names[0]
+        saved = torch.load(path, map_location="cpu", weights_only=False)
+        validate_proposal_receipt(receipt, records, saved["config"], digest(path))
+        expected = json.loads(EXTERNAL_MANIFEST.read_text())
+        if any(set(np.asarray(ids)[splits == split]) != set(members) for split, members in expected.items()):
+            raise ValueError("Strict reward fitting requires the frozen external play manifest.")
+        if receipt["config"]["training_parquet_sha256"] != digest(inputs / "train.parquet"):
+            raise ValueError("The rebuilt proposal parquet does not match its training receipt.")
+        if (int(saved["pf"]["global_step"].item()) != receipt["updates"]
+                or int(saved["pb"]["global_step"].item()) != receipt["updates"]
+                or receipt["updates"] != int(np.ceil(len(receipt["config"]["training_plays"]) / receipt["batch_size"]))
+                or any(row.get("anchor") != "last_at_or_before_snap" for row in records)):
+            raise ValueError("Proposal optimizer updates or strict snap provenance disagree.")
+        del saved
+        families = TRAIN_FAMILIES
+        cadences = CADENCES
+        policies = [external_draws(path, anchors, ids, splits, args.draws, args.seed, args.batch)]
+    else:
+        names = ("balance_high_seed31.pt", "role_reward_soft_seed31.pt")
+        families = FAMILIES
+        cadences = CADENCES
+        policies = [policy_bank(checkpoints / name, inputs, args.cache, family, args.draws,
+                                args.seed, args.batch)
+                    for name,family in zip(names, ("yardage", "role_policy"))]
     for bank in policies:
         if bank.shape != (len(ids),args.draws,*truth.shape[1:]) or not np.isfinite(bank).all():
             raise ValueError("Invalid policy draw bank")
         np.testing.assert_allclose(bank[:,:,0], np.broadcast_to(truth[:,None,0],bank[:,:,0].shape), atol=3e-5)
-    donors, match = donor_bank(truth, observed, roles, games, splits, args.draws, args.seed + 1)
+    donors, match = donor_bank(truth, observed, roles, games, splits, args.draws, args.seed + 1,
+                               play_ids=ids if args.strict_proposal else None)
     np.testing.assert_allclose(donors[:,:,0],np.broadcast_to(truth[:,None,0],donors[:,:,0].shape),atol=3e-5)
     # Keep the side chat's published weights; account for feature eligibility
     # and calibrate centers and scales on the same external training games.
@@ -295,9 +365,26 @@ def run(args):
                   ))
     pilot_scores = None
     audit_outputs = {}
-    for cadence in CADENCES:
+    if args.strict_proposal:
+        result["proposal_provenance"] = dict(
+            mode="strict_external", receipt_sha256=digest(checkpoints / "provenance.json"),
+            checkpoint_sha256=receipt["checkpoint_sha256"],
+            external_inputs_sha256=external_hashes,
+            training_plays=len(receipt["config"]["training_plays"]),
+            training_games=sorted(set(receipt["config"]["training_plays"].values())),
+        )
+        result["definition"].update(
+            proposals=("3/8 freshly fit external native yardage policy, 3/8 whole-play donor, and 1/4 role-isolated "
+                       "donor swaps shared over roles present per snap. Donors are complete cross-game external training plays."),
+            selection=("Choose cadence, temperature and shrinkage on external development games under the original "
+                       "0.005-nat tie rules. Role strength applies only at downstream training. Proposals are generated "
+                       "afresh per fold and donor draws use a stable per-play seed."),
+        )
+        del result["definition"]["pilot"]
+    role_policy = policies[1] if len(policies) == 2 else None
+    for cadence in cadences:
         print(f"Computing role contrasts, frame stride {cadence}", flush=True)
-        raw, old_scores, eligible = choice_features(truth, roles, observed, *policies, donors, cadence,
+        raw, old_scores, eligible = choice_features(truth, roles, observed, policies[0], role_policy, donors, cadence,
                                                      pilot if pilot_scores is None else None)
         if pilot is not None and pilot_scores is None:
             pilot_scores = old_scores
@@ -306,12 +393,14 @@ def run(args):
         audit_outputs[cadence] = logits, eligible
         print(f"Stride {cadence} converged: dev {entry['default_selection_nll']:.4f}", flush=True)
     best = min(v["default_selection_nll"] for v in result["cadences"].values())
-    cadence = max(c for c in CADENCES if result["cadences"][str(c)]["default_selection_nll"] <= best+.005)
+    cadence = max(c for c in cadences if result["cadences"][str(c)]["default_selection_nll"] <= best+.005)
     result["default_cadence"] = cadence
     logits, eligible = audit_outputs[cadence]
     audit = splits=="test"
     result["audit"] = {name:{family:metrics(scores[:,j],games,audit&eligible[:,j])
-                              for j,family in enumerate(FAMILIES)} for name,scores in logits.items()}
+                              for j,family in enumerate(families)} for name,scores in logits.items()}
+    if args.strict_proposal and {name: digest(inputs / name) for name in FILES} != external_hashes:
+        raise ValueError("External inputs changed during coefficient fitting.")
     output.parent.mkdir(parents=True, exist_ok=True)
     _write_atomic(output, result)
     print(json.dumps(dict(cadence=cadence, weights=result["cadences"][str(cadence)]["role_mass"],
@@ -326,6 +415,9 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--pilot", type=Path)
+    parser.add_argument("--strict-proposal", action="store_true",
+                        help="Use only the external yardage checkpoint and select cadence on external development games.")
+    parser.add_argument("--verified-inputs", type=Path, help="Raw reconstruction receipt for strict pretraining.")
     parser.add_argument("--draws", type=int, default=4)
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--seed", type=int, default=41731)

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ai.constants import action_dim, state_dim
+from ai.constants import action_dim, state_dim, x_axis, y_axis
 from ai.role_reward import COHORT_ROLES, NATIVE_TO_COHORT, POSITION, POST_SNAP, ROLE
 from common.constants import all_players, fps, team_players
 from data.constants import field_scale
@@ -12,6 +12,7 @@ from data.constants import field_scale
 ROLE_NAMES = tuple(role for role in COHORT_ROLES if role != "NA")
 MEASURES = ("downfield", "lateral", "travel", "early_gap_change", "late_gap_change")
 FEATURE_NAMES = tuple(f"{role}.{measure}" for role in ROLE_NAMES for measure in MEASURES)
+_MEASURE_INDEX = {name: index for index, name in enumerate(MEASURES)}
 OPPONENTS = {
     "QB": ("DL", "LB"), "WR": ("DB",), "TE": ("DB", "LB"), "RB": ("LB",),
     "OL": ("DL",), "DB": ("WR", "TE"), "LB": ("RB", "TE"), "DL": ("OL",),
@@ -57,17 +58,19 @@ def measurements(paths, roles, observed, cadence):
         known = visible[:, source]
         net = xy[:, -1] - xy[:, 0]
         endpoints = known[0] & known[-1]
-        result[:, j, 0] = _average(net[..., 0], endpoints)
-        result[:, j, 1] = _average(np.abs(net[..., 1]), endpoints)
+        result[:, j, _MEASURE_INDEX["downfield"]] = _average(net[..., x_axis], endpoints)
+        result[:, j, _MEASURE_INDEX["lateral"]] = _average(np.abs(net[..., y_axis]), endpoints)
         travel = np.linalg.norm(np.diff(xy, axis=1), axis=-1).sum(axis=1)
-        result[:, j, 2] = _average(travel, known.all(axis=0))
+        result[:, j, _MEASURE_INDEX["travel"]] = _average(travel, known.all(axis=0))
         if target.any():
             gaps = np.linalg.norm(xy[:, :, :, None] - sample[:, :, None, target], axis=-1).min(axis=-1)
             change = gaps - gaps[:, :1]
             measured = known & visible[:, target].all(axis=1)[:, None]
             measured &= measured[:1].copy()
-            for col, interval in ((3, (frames > 0) & (frames <= fps)), (4, frames > fps)):
-                result[:, j, col] = _average(change, measured & interval[:, None])
+            intervals = (("early_gap_change", (frames > 0) & (frames <= fps)),
+                         ("late_gap_change", frames > fps))
+            for measure, interval in intervals:
+                result[:, j, _MEASURE_INDEX[measure]] = _average(change, measured & interval[:, None])
     return result.reshape(len(paths), -1)
 
 
@@ -86,7 +89,10 @@ class AllRoleReward:
         if payload["version"] != VERSION or tuple(payload["feature_names"]) != FEATURE_NAMES:
             raise ValueError("Unknown all-role reward version or feature order.")
         cadence = payload["default_cadence"] if cadence is None else cadence
-        entry = payload["cadences"][str(cadence)]
+        cadences = payload["cadences"]
+        if str(cadence) not in cadences:
+            raise ValueError(f"Role calibration has no fit at {cadence}-frame cadence.")
+        entry = cadences[str(cadence)]
         arrays = [np.asarray(entry[k], dtype=float) for k in ("median", "scale", "neutral", "weights")]
         if (any(a.shape != (len(FEATURE_NAMES),) or not np.isfinite(a).all() for a in arrays)
                 or np.any(arrays[1] <= 0.) or np.any(arrays[3] < 0.) or not np.isclose(arrays[3].sum(), 1.)):
