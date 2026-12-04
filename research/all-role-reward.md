@@ -23,7 +23,7 @@ The table gives each position's share of the total penalty at the selected rewar
 | LB | 10.4% | 8.6–12.0% | Late change in RB/TE spacing |
 | DL | 21.4% | 18.5–22.7% | Late change in OL spacing |
 
-The ten-frame fit converged in 18 optimizer iterations. Changing the starting weights moved the largest final coefficient by 0.0000012 or less. Twenty-two of the forty coefficients reached the imposed lower bound of 0.125% each. The table emphasizes role totals because movement and opponent-spacing measurements can explain some of the same contrasts. [All coefficients, scales, solver diagnostics and game-level rankings](paired-reward/all-role-fit.json)
+The ten-frame fit converged in 18 optimizer iterations. Changing the starting weights moved the largest final coefficient by 0.0000012 or less. Twenty-two of the forty coefficients reached the imposed lower bound of 0.125% each. The table emphasizes role totals because movement and opponent-spacing measurements can explain some of the same contrasts.
 
 An independent numerical check found that the unregularized choice loss had curvature in all 39 directions allowed by the sum-to-one constraint. Its analytic gradient agreed with finite differences to within 2.4 × 10⁻¹⁰. Replacing unmeasured positions by extreme coordinates left the feature values unchanged. Changing future positions outside the fitting games left the training donor bank unchanged.
 
@@ -41,12 +41,8 @@ The real-movement comparison was the harder one and had the largest gain. The do
 
 ## How strongly does a changed reward move the policy?
 
-On the 160 recorded 2018 training plays, the all-role score and yardage gave almost unrelated rankings (Spearman −0.019). At the earlier yardage checkpoint after 40 updates, switching the reward changed the slope of the trajectory-balance loss with respect to the forward-minus-backward log probability by 2.26% RMS. Each calculation recomputed its own reward normalizer. [All 160-play training-signal summaries](paired-reward/training-signal.json)
+On the 160 recorded 2018 training plays, the all-role score and yardage gave almost unrelated rankings (Spearman −0.019). At the earlier yardage checkpoint after 40 updates, switching the reward changed the slope of the trajectory-balance loss with respect to the forward-minus-backward log probability by 2.26% RMS. Each calculation recomputed its own reward normalizer.
 
-The optimizer receives the gradient of the *combined* loss, which also teaches recorded movement directly. We measured that gradient for all 515,945 forward-policy parameters across eight predetermined batches covering 32 training plays. The difference between the two gradients was only **0.023%** of the yardage gradient's size, pooling Euclidean norms across batches before clipping or Adam. Repeating the yardage calculation with identical random draws reproduced its gradient exactly. This measures sensitivity at one checkpoint. The retraining comparison tests how much those small changes accumulate over a run. [Per-batch gradients and checks](paired-reward/forward-gradient.json)
+The optimizer receives the gradient of the *combined* loss, which also teaches recorded movement directly. We measured that gradient for all 515,945 forward-policy parameters across eight predetermined batches covering 32 training plays. The difference between the two gradients was only **0.023%** of the yardage gradient's size, pooling Euclidean norms across batches before clipping or Adam. Repeating the yardage calculation with identical random draws reproduced its gradient exactly. This measures sensitivity at one checkpoint. The retraining comparison tests how much those small changes accumulate over a run.
 
-To reproduce both diagnostics from the repository root after preparing the 2018 inputs:
-
-```powershell
-python src/reward_training_signal.py season_run research/checkpoints/balance_high_seed31.pt research/paired-reward/all-role-fit.json research/role-coefficients.json signal.json --gradients forward-gradient.json --gradient-batches 8
-```
+To run these diagnostics on a local experiment, supply the 2018 input directory, a trained yardage checkpoint, an all-role coefficient fit and a three-group pilot coefficient fit. Use `--gradients` to save the per-batch gradient comparison. [Diagnostic inputs and calculation](../src/reward_training_signal.py)

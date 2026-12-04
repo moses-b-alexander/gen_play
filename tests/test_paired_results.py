@@ -57,14 +57,17 @@ def test_comparison_rejects_replaced_starts_before_any_sampling(tmp_path):
         compare(tmp_path, {}, tmp_path / "scores.json", verified_inputs=receipt)
 
 
-def test_geometry_calibration_must_match_the_reference_horizon(tmp_path):
+def test_geometry_calibration_must_match_the_reference_horizon(tmp_path, role_fit):
     ids = ["fit", "heldout"]
     records = [dict(id=uid, game=uid, split=split) for uid, split in zip(ids, ("train", "test"))]
     (tmp_path / "records.json").write_text(json.dumps(records))
-    truth = np.zeros((2, 151, all_players, action_dim))
+    reference_steps = role_fit["steps"] + 1
+    truth = np.zeros((2, reference_steps + 1, all_players, action_dim))
     np.savez(tmp_path / "references.npz", ids=ids, truth=truth, observed=np.ones(truth.shape[:-1], dtype=bool))
     np.savez(tmp_path / "starts.npz", ids=ids, anchors=np.zeros((2, all_players, state_dim)),
              roles=np.full((2, all_players), "NA"), origin=np.zeros((2, action_dim)))
-    frozen_fit = ROOT / "research" / "paired-reward" / "all-role-fit.json"
-    with pytest.raises(ValueError, match="calibration uses 60 transitions, but references use 150"):
+    frozen_fit = tmp_path / "geometry.json"
+    frozen_fit.write_text(json.dumps(role_fit))
+    mismatch = f"calibration uses {role_fit['steps']} transitions, but references use {reference_steps}"
+    with pytest.raises(ValueError, match=mismatch):
         compare(tmp_path, {}, tmp_path / "scores.json", geometry_fit=frozen_fit)

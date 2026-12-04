@@ -1,4 +1,4 @@
-# Reproducing the final Patriots fits
+# Reproducing the historical 160-play Patriots fits
 
 The role reward measures five quantities per position over a 60-step play: net downfield displacement, absolute lateral displacement, total travel, and the early and late change in distance to the nearest relevant opponent. For each feature the training plays supply a typical value and scale. The reward is highest near the recorded typical values. For example, a high receiver spacing coefficient penalizes unusual separation changes in either direction. Each coefficient is shared across the players at that position. Unknown positions carry no fitted weight.
 
@@ -23,4 +23,4 @@ python src/fit_all_role_irl.py role_run/external role_run/proposer role_run/repe
 python src/final_reward_fits.py role_run/season2018 role_run/verified-inputs.json role_run/role-fit.json role_run/proposer/provenance.json role_run/final --device cuda --repeat-role-fit role_run/repeated-role-fit.json
 ```
 
-The final training process receives only the 160 training trajectories. Yardage runs first. Each checkpoint is reopened and verified before the next step. The full coefficients, including the medians and scales that determine which movements earn the reward, are in [the coefficient file](all-role-fit.json).
+The final training process receives only the 160 training trajectories. Yardage runs first. Each checkpoint is reopened and verified before the next step. The full coefficients, including the medians and scales that determine which movements earn the reward, are written to `role_run/role-fit.json`. The verified policies are written to `role_run/final/yardage.pt` and `role_run/final/role.pt`.
