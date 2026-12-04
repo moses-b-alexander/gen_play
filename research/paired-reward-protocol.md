@@ -34,22 +34,12 @@ For each measured player endpoint, count how often the recording falls between t
 
 Report path energy, mean endpoint error, endpoint spread, intermediate path scores, per-position movement and team-center drift. Repeat the two winning configurations at all three already-trained initialization seeds to measure how often the differences change direction. Use this repeat as a robustness check with the winners frozen. For a common all-role geometry score, measure all five features at a fixed six-frame cadence, standardize with the external reward-training scales, average squared differences equally within each present position group and equally across groups, then take the square root. Apply the energy-score formula to those distances. The learned reward weights do not enter that metric. Give each test play equal weight, retain both policies' paired differences and break them down by game. Three games limit conclusions about new opponents.
 
-## Reproduce the comparison
+## Run a comparison with local policies
 
-From the repository root, use the project Python environment and a directory named `amf_open_data` containing the game charts and tracking. These commands build the season inputs, fit the external reward and run the matched model search with the frozen play manifests and a 60-step Max Window.
+The reported search used a historical pilot reward and policies from 2018 to supply some alternatives. For a new experiment on the same season split, the [strict external-reward procedure](final/role-pretraining.md) builds the season inputs, fits the external reward and writes two local checkpoints. After those commands complete, run the following from the repository root to score those fits on the reserved games using matched physical noise and export an interactive comparison.
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m data.patriots_pretraining amf_open_data patriots_irl/data
-python -m data.season_windows amf_open_data research/season2018.json season_run
-python src/fit_all_role_irl.py patriots_irl/data research/checkpoints patriots_irl/all-role-fit.json --cache patriots_irl/proposals --pilot research/role-coefficients.json --batch 16 --draws 4 --seed 41731
-python src/paired_reward_search.py search season_run patriots_irl/all-role-fit.json patriots_irl/sweep --device cuda
-python src/paired_reward_search.py sensitivity season_run patriots_irl/all-role-fit.json patriots_irl/sweep --device cuda
-```
-
-To score the two published policies on the reserved games with the physical noise paired and export an interactive comparison, run the following. The regular pipeline can also open one of those plays directly.
-
-```powershell
-python src/compare_reward_policies.py season_run comparison.json --policy Yardage research/checkpoints/yardage_winner_seed31.pt --policy Roles research/checkpoints/role_winner_seed31.pt --geometry-fit research/paired-reward/all-role-fit.json --velocity-controls --viewer comparison.html
-python src/pipeline.py --motion-preview research/checkpoints/role_winner_seed31.pt --starts season_run/starts.npz --play 188 --draws 4
+python src/compare_reward_policies.py role_run/season2018 comparison.json --policy Yardage role_run/final/yardage.pt --policy Roles role_run/final/role.pt --geometry-fit role_run/role-fit.json --verified-inputs role_run/verified-inputs.json --velocity-controls --viewer comparison.html
+python src/pipeline.py --motion-preview role_run/final/role.pt --starts role_run/season2018/starts.npz --play 188 --draws 4
 ```

@@ -140,10 +140,10 @@ def test_proposal_fit_checks_verified_bytes_before_reading_examples(tmp_path):
         fit_proposer(tmp_path, tmp_path / "new", "cpu", receipt)
 
 
-def test_audit_scores_are_excluded_from_the_staged_role_reward():
-    fit = json.loads((ROOT / "research/final/all-role-fit.json").read_text())
-    params = parameters_only(fit)
-    fit["audit"] = {"perturbed": 1e9}
-    fit["cadences"][str(fit["default_cadence"])]["validation_grid"] = []
-    assert parameters_only(fit) == params
-    assert set(params["cadences"][str(fit["default_cadence"])]) == {"median", "scale", "neutral", "weights"}
+def test_audit_scores_are_excluded_from_the_staged_role_reward(role_fit):
+    params = parameters_only(role_fit)
+    cadence = str(role_fit["default_cadence"])
+    role_fit["audit"] = {"perturbed": 1e9}
+    role_fit["cadences"][cadence]["validation_grid"] = []
+    assert parameters_only(role_fit) == params
+    assert set(params["cadences"][cadence]) == {"median", "scale", "neutral", "weights"}
